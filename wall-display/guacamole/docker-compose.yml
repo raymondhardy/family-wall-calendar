@@ -1,0 +1,21 @@
+# Browser viewer for the wall display: http://<wall-display>:8080
+# Guacamole shows GNOME's own screen sharing (RDP on 127.0.0.1:3389) in a web page.
+services:
+  guacd:
+    image: guacamole/guacd:1.6.0
+    network_mode: host
+    command: ["/opt/guacamole/sbin/guacd", "-b", "127.0.0.1", "-l", "4822", "-L", "info", "-f"]
+    restart: unless-stopped
+
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    network_mode: host
+    depends_on: [guacd]
+    environment:
+      GUACD_HOSTNAME: 127.0.0.1
+      GUACD_PORT: "4822"
+      GUACAMOLE_HOME: /config
+      WEBAPP_CONTEXT: ROOT
+    volumes:
+      - ./config:/config:ro
+    restart: unless-stopped

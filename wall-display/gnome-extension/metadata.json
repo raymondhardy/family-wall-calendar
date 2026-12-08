@@ -1,0 +1,7 @@
+{
+  "uuid": "family-osk@wallcalendar",
+  "name": "Wall calendar keyboard tweaks",
+  "description": "Keeps the on-screen keyboard's suggestion row a fixed height (no jumping), makes suggestions easier to tap, and turns off edge-swipe gestures.",
+  "shell-version": ["50"],
+  "version": 2
+}

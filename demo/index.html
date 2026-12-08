@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Runs the real cards against a made-up family. No Home Assistant needed.
+     node demo/serve.mjs  ->  http://localhost:8099/demo/?card=habits -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Family wall calendar demo</title>
+<style>
+  :root {
+    --primary-color:#6366F1; --accent-color:#F97316; --primary-background-color:#FFF7ED; --secondary-background-color:#F3F4F6;
+    --card-background-color:#fff; --ha-card-background:#fff; --primary-text-color:#1F2937; --secondary-text-color:#6B7280;
+    --text-primary-color:#fff; --divider-color:rgba(31,41,55,.1); --success-color:#10B981; --error-color:#EF4444; --header-height:0px;
+    --ha-card-box-shadow:0 6px 18px rgba(99,102,241,.12);
+  }
+  body { margin:0; padding:8px; min-height:100vh; box-sizing:border-box; font-family:Roboto,"Segoe UI",sans-serif; color:var(--primary-text-color);
+    background:linear-gradient(135deg,#FFF1E6 0%,#FDF2F8 45%,#EEF2FF 100%) fixed; }
+</style>
+<body>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

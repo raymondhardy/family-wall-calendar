@@ -1,0 +1,9 @@
+# never commit local settings
+config.env
+pin
+user-mapping.xml
+secrets.yaml
+.storage/
+__pycache__/
+# third-party card, downloaded for the demo only
+demo/vendor/

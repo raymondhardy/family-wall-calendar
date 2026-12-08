@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart GDM if the wall calendar kiosk session is gone
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/default/wallcalendar
+ExecStart=/usr/local/bin/kiosk-session-watchdog

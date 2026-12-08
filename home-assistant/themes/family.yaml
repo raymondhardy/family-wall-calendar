@@ -1,0 +1,56 @@
+Family Bright:
+  # Warm, light, colorful theme for the Family dashboard / wall calendar.
+  primary-color: "#6366F1"
+  accent-color: "#F97316"
+  dark-primary-color: "#4F46E5"
+  light-primary-color: "#C7D2FE"
+
+  primary-background-color: "#FFF7ED"
+  secondary-background-color: "#FFFFFF"
+  lovelace-background: "linear-gradient(135deg, #FFF1E6 0%, #FDF2F8 45%, #EEF2FF 100%) fixed"
+
+  card-background-color: "#FFFFFF"
+  ha-card-background: "rgba(255, 255, 255, 0.92)"
+  ha-card-border-radius: "20px"
+  ha-card-border-width: "0px"
+  ha-card-box-shadow: "0 6px 18px rgba(99, 102, 241, 0.12)"
+
+  primary-text-color: "#1F2937"
+  secondary-text-color: "#6B7280"
+  text-primary-color: "#FFFFFF"
+  disabled-text-color: "#9CA3AF"
+  divider-color: "rgba(31, 41, 55, 0.08)"
+
+  app-header-background-color: "#6366F1"
+  app-header-text-color: "#FFFFFF"
+  app-header-selection-bar-color: "#FDE68A"
+  app-header-edit-background-color: "#4F46E5"
+
+  sidebar-background-color: "#FFFFFF"
+  sidebar-text-color: "#1F2937"
+  sidebar-icon-color: "#6B7280"
+  sidebar-selected-text-color: "#6366F1"
+  sidebar-selected-icon-color: "#6366F1"
+
+  success-color: "#10B981"
+  warning-color: "#F59E0B"
+  error-color: "#EF4444"
+  info-color: "#06B6D4"
+
+  state-icon-color: "#6366F1"
+  state-active-color: "#F59E0B"
+  state-light-active-color: "#F59E0B"
+  state-fan-active-color: "#06B6D4"
+  state-switch-active-color: "#F59E0B"
+  state-lock-locked-color: "#10B981"
+  state-lock-unlocked-color: "#EF4444"
+  state-climate-heat-color: "#F97316"
+  state-climate-cool-color: "#3B82F6"
+
+  ha-color-form-background: "#F3F4F6"
+  ha-color-form-background-hover: "#E5E7EB"
+  ha-color-form-background-disabled: "#F9FAFB"
+  input-fill-color: "#FFFFFF"
+  mdc-text-field-fill-color: "#FFFFFF"
+  code-editor-background-color: "#FFFFFF"
+  markdown-code-background-color: "#F3F4F6"

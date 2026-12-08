@@ -1,0 +1,136 @@
+# Home Assistant package for the family dashboard. See docs/setup.md.
+# Replace LATITUDE,LONGITUDE below (two decimals is plenty; US only, NWS data).
+
+# Readable current-weather sensors for the Family dashboard Weather tab
+# (all derived from weather.home / sun.sun)
+template:
+  - sensor:
+      - name: Outdoor temperature
+        unique_id: family_outdoor_temperature
+        unit_of_measurement: "°F"
+        device_class: temperature
+        state_class: measurement
+        availability: "{{ state_attr('weather.home', 'temperature') is number }}"
+        state: "{{ state_attr('weather.home', 'temperature') | round(0) }}"
+
+      - name: Feels like
+        unique_id: family_feels_like
+        unit_of_measurement: "°F"
+        device_class: temperature
+        state_class: measurement
+        icon: mdi:thermometer-lines
+        availability: "{{ state_attr('weather.home', 'temperature') is number }}"
+        state: >
+          {% set t = state_attr('weather.home', 'temperature') | float %}
+          {% set v = state_attr('weather.home', 'wind_speed') | float(0) %}
+          {% set rh = state_attr('weather.home', 'humidity') | float(0) %}
+          {% if t <= 50 and v > 3 %}
+            {{ (35.74 + 0.6215 * t - 35.75 * (v ** 0.16) + 0.4275 * t * (v ** 0.16)) | round(0) }}
+          {% elif t >= 80 %}
+            {{ (-42.379 + 2.04901523 * t + 10.14333127 * rh - 0.22475541 * t * rh
+                - 0.00683783 * t * t - 0.05481717 * rh * rh + 0.00122874 * t * t * rh
+                + 0.00085282 * t * rh * rh - 0.00000199 * t * t * rh * rh) | round(0) }}
+          {% else %}
+            {{ t | round(0) }}
+          {% endif %}
+
+      - name: Wind
+        unique_id: family_wind
+        unit_of_measurement: "mph"
+        device_class: wind_speed
+        state_class: measurement
+        icon: mdi:weather-windy
+        availability: "{{ state_attr('weather.home', 'wind_speed') is number }}"
+        state: "{{ state_attr('weather.home', 'wind_speed') | round(0) }}"
+        attributes:
+          direction: >
+            {% set b = state_attr('weather.home', 'wind_bearing') %}
+            {% if b is number %}from {{ ['N','NE','E','SE','S','SW','W','NW'][((b + 22.5) // 45) | int % 8] }}{% else %}calm{% endif %}
+
+      - name: Outdoor humidity
+        unique_id: family_outdoor_humidity
+        unit_of_measurement: "%"
+        device_class: humidity
+        state_class: measurement
+        availability: "{{ state_attr('weather.home', 'humidity') is number }}"
+        state: "{{ state_attr('weather.home', 'humidity') | round(0) }}"
+
+      - name: Dew point
+        unique_id: family_dew_point
+        unit_of_measurement: "°F"
+        device_class: temperature
+        state_class: measurement
+        icon: mdi:water-thermometer-outline
+        availability: "{{ state_attr('weather.home', 'dew_point') is number }}"
+        state: "{{ state_attr('weather.home', 'dew_point') | round(0) }}"
+
+      - name: Barometric pressure
+        unique_id: family_pressure
+        unit_of_measurement: "inHg"
+        device_class: atmospheric_pressure
+        state_class: measurement
+        availability: "{{ state_attr('weather.home', 'pressure') is number }}"
+        state: "{{ state_attr('weather.home', 'pressure') | round(2) }}"
+
+      - name: UV index
+        unique_id: family_uv_index
+        state_class: measurement
+        icon: mdi:sun-wireless-outline
+        availability: "{{ state_attr('weather.home', 'uv_index') is number }}"
+        state: "{{ state_attr('weather.home', 'uv_index') | round(0) }}"
+
+      - name: Cloud cover
+        unique_id: family_cloud_cover
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:weather-cloudy
+        availability: "{{ state_attr('weather.home', 'cloud_coverage') is number }}"
+        state: "{{ state_attr('weather.home', 'cloud_coverage') | round(0) }}"
+
+      - name: Sunrise
+        unique_id: family_sunrise
+        device_class: timestamp
+        icon: mdi:weather-sunset-up
+        state: "{{ state_attr('sun.sun', 'next_rising') }}"
+
+      - name: Sunset
+        unique_id: family_sunset
+        device_class: timestamp
+        icon: mdi:weather-sunset-down
+        state: "{{ state_attr('sun.sun', 'next_setting') }}"
+
+# Keeps ChoreOps people in sync with the People tab (custom_components/family_sync)
+family_sync:
+
+# Tropics & alerts for the Family dashboard Weather tab
+rest:
+  # National Hurricane Center: active tropical storms/hurricanes (Atlantic + Eastern Pacific)
+  - resource: https://www.nhc.noaa.gov/CurrentStorms.json
+    scan_interval: 1800
+    sensor:
+      - name: Active tropical storms
+        unique_id: family_active_tropical_storms
+        icon: mdi:weather-hurricane
+        value_template: "{{ value_json.activeStorms | count }}"
+        json_attributes:
+          - activeStorms
+  # National Weather Service: active alerts for home (approximate location)
+  - resource: https://api.weather.gov/alerts/active?point=LATITUDE,LONGITUDE
+    scan_interval: 300
+    headers:
+      User-Agent: "home-assistant-family-dashboard"
+      Accept: "application/geo+json"
+    sensor:
+      - name: Weather alerts
+        unique_id: family_weather_alerts
+        icon: mdi:alert-octagon-outline
+        value_template: "{{ value_json.features | count }}"
+        json_attributes:
+          - features
+
+# Don't store the large storm/alert lists in history
+recorder:
+  exclude:
+    entities:
+      - sensor.active_tropical_storms
+      - sensor.weather_alerts

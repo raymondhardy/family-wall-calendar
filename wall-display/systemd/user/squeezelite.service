@@ -1,0 +1,13 @@
+[Unit]
+Description=Squeezelite player "Wall calendar" for Music Assistant
+After=pipewire-pulse.service
+Wants=pipewire-pulse.service
+
+[Service]
+EnvironmentFile=%h/.config/wallcalendar/config.env
+ExecStart=/usr/bin/squeezelite-pulseaudio -n "Wall calendar" -s ${MUSIC_ASSISTANT_HOST} -C 5
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

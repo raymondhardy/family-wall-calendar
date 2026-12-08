@@ -1,0 +1,12 @@
+[Unit]
+Description=Open the (unencrypted) login keyring after auto-login, for screen sharing
+After=gnome-keyring-daemon.service
+Before=gnome-remote-desktop.service
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/busctl --user call org.freedesktop.secrets /org/freedesktop/secrets org.freedesktop.Secret.Service Unlock ao 1 /org/freedesktop/secrets/collection/login
+
+[Install]
+WantedBy=graphical-session.target

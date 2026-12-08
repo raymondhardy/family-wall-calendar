@@ -1,0 +1,10 @@
+#!/bin/bash
+# If the wall-calendar desktop session is gone (e.g. GNOME Shell crashed and GDM is
+# showing the login screen instead of auto-logging in), restart GDM so auto-login runs.
+KIOSK_USER="${KIOSK_USER:?set it in /etc/default/wallcalendar}"
+has_session() { loginctl list-sessions --no-legend | awk -v u="$KIOSK_USER" '$3==u && $4=="seat0"' | grep -q .; }
+has_session && exit 0
+sleep 30
+has_session && exit 0
+logger -t kiosk-watchdog "no $KIOSK_USER session on seat0; restarting gdm3"
+systemctl restart gdm3

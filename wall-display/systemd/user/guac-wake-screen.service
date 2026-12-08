@@ -1,0 +1,12 @@
+[Unit]
+Description=Wake the screen when Guacamole connects
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/guac-wake-screen.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

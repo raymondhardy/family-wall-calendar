@@ -1,0 +1,3 @@
+sync_choreops:
+  name: Sync ChoreOps people
+  description: Add or remove ChoreOps people to match the People tab (todo.family).

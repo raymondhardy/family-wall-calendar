@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Fixed-height suggestion row: the row no longer grows/shrinks when suggestions appear */
+.word-suggestions {
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: 1.3em;
+}
+.word-suggestions StButton {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 10px;
+}
