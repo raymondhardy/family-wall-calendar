@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 import aiohttp
-from homeassistant.components import frontend, panel_custom, persistent_notification
+from homeassistant.components import frontend, panel_custom, persistent_notification, websocket_api
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.config_entries import ConfigEntry
@@ -100,6 +100,14 @@ async def _setup_frontend(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hass.data[DOMAIN] = True
         await hass.http.async_register_static_paths([StaticPathConfig(base, str(here / "frontend"), True)])
         hass.http.register_view(FrameableView(hass))
+
+        @websocket_api.websocket_command({"type": "family_sync/version"})
+        @callback
+        def send_version(_hass, connection, msg) -> None:
+            connection.send_result(msg["id"], {"version": str(version)})
+
+        # Lets open screens notice an update after a restart (see family-extras.js)
+        websocket_api.async_register_command(hass, send_version)
 
     for card in CARDS:
         url = f"{base}/{card}.js"

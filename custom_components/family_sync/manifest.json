@@ -4,12 +4,12 @@
   "after_dependencies": ["choreops", "local_todo"],
   "codeowners": ["@raymondhardy"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "lovelace", "panel_custom", "persistent_notification", "todo", "weather"],
+  "dependencies": ["frontend", "http", "lovelace", "panel_custom", "persistent_notification", "todo", "weather", "websocket_api"],
   "documentation": "https://github.com/raymondhardy/family-wall-calendar",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/raymondhardy/family-wall-calendar/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

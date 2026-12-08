@@ -1,4 +1,4 @@
-// Family dashboard extras (loaded as a Lovelace resource on every page):
+// Family dashboard extras (loaded on every page by the family_sync integration):
 //  1. Color buttons in the Daylight calendar's create/edit event form. The choice is
 //     written into the event description as "Color: <Name>", so it is saved with the
 //     event in Google Calendar and shows on every device (via the card's event_styles).
@@ -7,6 +7,8 @@
 //     - after 2 minutes idle shows a black screensaver that swallows the first tap,
 //       so the tap that wakes the screen never presses a button, and returns to the
 //       calendar tab.
+//  3. After an update, shows an "Update ready" button in the top bar of open screens, and
+//     reloads them by itself once nobody is using them.
 
 // (ChoreOps people are synced server-side by the family_sync integration.)
 
@@ -390,12 +392,98 @@ function resetIdle() {
   idleTimer = setTimeout(() => isKiosk() && showSaver(), IDLE_MS);
 }
 
+/* ---------- 3. reload open screens after an update ---------- */
+// An update needs a Home Assistant restart, which makes every open screen reconnect. Each
+// then gets the installed version and, if its own files are older, reloads when it is free
+// (or straight away with the "Update ready" button in the top bar):
+//  - wall display: only while its screensaver is showing
+//  - other devices: only on this dashboard, unused for a few minutes, with nothing half-done
+const ASLEEP_KEY = "family-reload-asleep";
+const TRIES_KEY = "family-reload-tries";
+const FREE_MS = 5 * 60 * 1000;
+const MY_VERSION = import.meta.url.split("/family_sync_files/")[1]?.split("/")[0];
+let newVersion = null;
+let gaveUp = false;
+let touched = false;
+let lastUse = Date.now();
+["pointerdown", "keydown", "wheel"].forEach((t) =>
+  window.addEventListener(t, () => { touched = true; lastUse = Date.now(); }, { capture: true, passive: true }));
+
+function isTyping() {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return /^(INPUT|TEXTAREA)$/.test(el?.tagName) && !!el.value;
+}
+function isFree() {
+  if (isKiosk()) return !!overlay;
+  return location.pathname.startsWith("/family-calendar") && !/[?&]edit=1/.test(location.search)
+    && Date.now() - lastUse > FREE_MS && !linkViewer && !isTyping();
+}
+// The button sits in the dashboard's top bar and only exists while this screen is out of date.
+function showUpdateButton() {
+  const wanted = newVersion && location.pathname.startsWith("/family-calendar");
+  deepQueryAll(document, "hui-root").forEach((root) => {
+    const bar = root.shadowRoot?.querySelector(".action-items");
+    const old = root.shadowRoot?.getElementById("family-update");
+    if (!wanted) return old?.remove();
+    if (!bar || old) return;
+    const b = document.createElement("button");
+    b.id = "family-update";
+    b.textContent = "⟳ Update ready";
+    b.style.cssText = "font:600 1rem Roboto,'Noto Sans',sans-serif;min-height:44px;padding:0 18px;margin:0 8px;border:0;border-radius:22px;background:#fff;color:#4F46E5;cursor:pointer;white-space:nowrap;";
+    b.addEventListener("click", () => location.reload());
+    bar.prepend(b);
+  });
+}
+function reloadIfFree() {
+  showUpdateButton();
+  if (!newVersion || gaveUp || !hass()?.connected || !isFree()) return;
+  // A browser may serve its saved copy of the page once or twice, so allow a few tries, but never loop.
+  const [version, n] = (sessionStorage.getItem(TRIES_KEY) || "").split("|");
+  const tries = version === newVersion ? Number(n) : 0;
+  if (tries >= 3) { gaveUp = true; return; } // the button stays
+  sessionStorage.setItem(TRIES_KEY, `${newVersion}|${tries + 1}`);
+  if (overlay) sessionStorage.setItem(ASLEEP_KEY, "1");
+  location.reload();
+}
+
+let checking = false;
+async function checkVersion() {
+  if (checking) return;
+  checking = true;
+  // Right after a restart the integration may not have started yet
+  for (let i = 0; i < 60; i++) {
+    try {
+      const { version } = await hass().connection.sendMessagePromise({ type: "family_sync/version" });
+      newVersion = version === MY_VERSION ? null : version;
+      gaveUp = false;
+      showUpdateButton();
+      break;
+    } catch { await new Promise((r) => setTimeout(r, 10000)); }
+  }
+  checking = false;
+}
+function watchVersion() {
+  const conn = hass()?.connection;
+  if (!conn) return setTimeout(watchVersion, 2000);
+  conn.addEventListener("ready", checkVersion);
+  checkVersion();
+  setInterval(reloadIfFree, 10000);
+  document.addEventListener("visibilitychange", () => document.hidden || reloadIfFree());
+}
+if (MY_VERSION) watchVersion();
+
+/* ---------- start the wall display features ---------- */
 let kioskStarted = false;
 function kioskLoop() {
   if (!isKiosk()) return;
   applyKioskPrefs();
   if (kioskStarted) return;
   kioskStarted = true;
+  if (sessionStorage.getItem(ASLEEP_KEY)) { // reloaded while asleep: stay asleep
+    sessionStorage.removeItem(ASLEEP_KEY);
+    if (!touched) showSaver();
+  }
   ["pointerdown", "touchstart", "keydown", "wheel", "mousemove"].forEach((t) =>
     window.addEventListener(t, () => { if (!overlay) resetIdle(); }, { capture: true, passive: true }));
   resetIdle();

@@ -159,7 +159,8 @@ A blank keyring password means anything saved in it is stored unencrypted. Only 
 ## Updating
 
 - **Home Assistant:** update Family Wall Calendar in the Marketplace and restart.
-- **Wall display:** run `git -C family-wall-calendar pull`, then run the installer again and restart the PC. Press Enter to keep each earlier answer.
+- **Open screens:** nothing to do. After the restart they show an **Update ready** button in the top bar. Tap it, or leave it: the wall display reloads itself while its screen is asleep, and other devices when the dashboard has been unused for five minutes.
+- **Wall display PC scripts:** run `git -C family-wall-calendar pull`, then run the installer again and restart the PC. Press Enter to keep each earlier answer.
 
 ## Keep private things out of Git
 
