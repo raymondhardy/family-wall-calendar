@@ -65,6 +65,7 @@ If you copied the files by hand, remove these before adding the integration, or 
 - the `/local/family-*.js` and `/local/kiosk-exit-card.js` dashboard resources
 - `packages/family_dashboard.yaml` and `themes/family.yaml`
 - any `family_sync:` line in `configuration.yaml`
+- after a restart, the leftover weather sensors (such as `sensor.outdoor_temperature`) in **Settings > Devices & services > Entities**, or the new ones get different names
 
 Your lists and dashboard carry on working.
 
