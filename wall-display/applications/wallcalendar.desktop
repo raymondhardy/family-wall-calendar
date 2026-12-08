@@ -2,7 +2,7 @@
 Type=Application
 Name=Wall Calendar
 Comment=Open the family calendar fullscreen
-Exec=/home/YOUR_USER/.local/bin/wallcalendar-kiosk.sh
+Exec=YOUR_USER_HOME/.local/bin/wallcalendar-kiosk.sh
 Icon=x-office-calendar
 Terminal=false
 Categories=Utility;

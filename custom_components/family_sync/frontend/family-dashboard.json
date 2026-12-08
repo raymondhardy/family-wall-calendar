@@ -1,0 +1,557 @@
+{
+  "title": "Family",
+  "views": [
+    {
+      "title": "Calendar",
+      "path": "calendar",
+      "icon": "mdi:calendar-heart",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:daylight-calendar-card",
+          "title": "Our Family",
+          "entities": [
+            "calendar.family",
+            "calendar.birthdays",
+            "calendar.holidays_in_united_states"
+          ],
+          "calendar_names": {
+            "calendar.family": "Family",
+            "calendar.birthdays": "Birthdays",
+            "calendar.holidays_in_united_states": "Holidays"
+          },
+          "colors": {
+            "calendar.family": "#6366F1",
+            "calendar.birthdays": "#C9A227",
+            "calendar.holidays_in_united_states": "#A3423B"
+          },
+          "default_view": "week",
+          "first_day_of_week": 0,
+          "language": "en",
+          "locale": "en-US",
+          "color_scheme": "light",
+          "header_weather_sensor": "weather.home",
+          "enable_event_management": true,
+          "readonly_calendars": [
+            "calendar.birthdays",
+            "calendar.holidays_in_united_states"
+          ],
+          "event_modal_size": "wide",
+          "display_full_weekday_names": true,
+          "preference_storage_key": "family_display",
+          "header_color": "#FBCFE8",
+          "header_text_color": "#831843",
+          "grid_color": "#AEB6CF",
+          "event_color_mode": "classic",
+          "day_styles": [
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "sunday"
+              ],
+              "style": {
+                "background": "#FDF2F8"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "monday"
+              ],
+              "style": {
+                "background": "#EEF2FF"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "tuesday"
+              ],
+              "style": {
+                "background": "#ECFEFF"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "wednesday"
+              ],
+              "style": {
+                "background": "#F0FDF4"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "thursday"
+              ],
+              "style": {
+                "background": "#FFFBEB"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "friday"
+              ],
+              "style": {
+                "background": "#FFF1F2"
+              }
+            },
+            {
+              "condition": "day_of_week",
+              "day_of_week": [
+                "saturday"
+              ],
+              "style": {
+                "background": "#F5F3FF"
+              }
+            },
+            {
+              "condition": "today",
+              "priority": 10,
+              "style": {
+                "background": "#FEF3C7",
+                "border_color": "#F59E0B",
+                "border_width": "2px"
+              }
+            }
+          ],
+          "event_styles": [
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Red\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#DC2626"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Orange\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#EA580C"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Yellow\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#CA8A04"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Green\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#16A34A"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Teal\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#0D9488"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Blue\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#2563EB"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Purple\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#7C3AED"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Pink\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#DB2777"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Brown\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#92400E"
+              },
+              "priority": 10
+            },
+            {
+              "match": {
+                "event": {
+                  "description": "/\\bcolor:\\s*Gray\\b/i"
+                }
+              },
+              "style": {
+                "background_color": "#4B5563"
+              },
+              "priority": 10
+            }
+          ],
+          "hide_event_actions": [
+            "custom_color"
+          ]
+        }
+      ],
+      "theme": "Family Bright"
+    },
+    {
+      "title": "Chores",
+      "path": "chores",
+      "icon": "mdi:broom",
+      "type": "panel",
+      "cards": [
+        {
+          "type": "custom:family-chores-card",
+          "title": "Chores"
+        }
+      ],
+      "theme": "Family Bright"
+    },
+    {
+      "title": "Habits",
+      "path": "habits",
+      "icon": "mdi:sprout",
+      "type": "panel",
+      "theme": "Family Bright",
+      "cards": [
+        {
+          "type": "custom:family-habits-card",
+          "title": "Daily habits",
+          "habits_entity": "todo.habits",
+          "family_entity": "todo.family"
+        }
+      ]
+    },
+    {
+      "title": "Shopping",
+      "path": "shopping",
+      "icon": "mdi:cart-outline",
+      "type": "panel",
+      "theme": "Family Bright",
+      "cards": [
+        {
+          "type": "custom:family-shopping-card",
+          "title": "Stores",
+          "items_entity": "todo.shopping",
+          "stores_entity": "todo.stores"
+        }
+      ]
+    },
+    {
+      "title": "Weather",
+      "path": "weather",
+      "icon": "mdi:weather-partly-cloudy",
+      "type": "sections",
+      "max_columns": 3,
+      "theme": "Family Bright",
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Right now",
+              "icon": "mdi:weather-partly-cloudy"
+            },
+            {
+              "type": "markdown",
+              "content": "{% set f = state_attr('sensor.weather_alerts', 'features') or [] %}\n<ha-alert alert-type=\"error\">{% for a in f %}<b>{{ a.properties.event }}</b>{{ ', ' if not loop.last }}{% endfor %} for home. See Tropics &amp; alerts below.</ha-alert>",
+              "text_only": true,
+              "grid_options": {
+                "columns": 12
+              },
+              "visibility": [
+                {
+                  "condition": "numeric_state",
+                  "above": 0,
+                  "entity": "sensor.weather_alerts"
+                }
+              ]
+            },
+            {
+              "type": "weather-forecast",
+              "entity": "weather.home",
+              "show_current": true,
+              "show_forecast": false,
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.feels_like",
+              "name": "Feels like",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wind",
+              "name": "Wind",
+              "state_content": [
+                "state",
+                "direction"
+              ],
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.outdoor_humidity",
+              "name": "Humidity",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.uv_index",
+              "name": "UV index",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.barometric_pressure",
+              "name": "Pressure",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.dew_point",
+              "name": "Dew point",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.cloud_cover",
+              "name": "Clouds",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.sunrise",
+              "name": "Sunrise",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.sunset",
+              "name": "Sunset",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Next hours",
+              "icon": "mdi:clock-outline"
+            },
+            {
+              "type": "weather-forecast",
+              "entity": "weather.home",
+              "forecast_type": "hourly",
+              "show_current": false,
+              "show_forecast": true,
+              "forecast_slots": 8,
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "history-graph",
+              "title": "Last 24 hours",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.outdoor_temperature",
+                  "name": "Outside"
+                },
+                {
+                  "entity": "sensor.feels_like",
+                  "name": "Feels like"
+                }
+              ],
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "history-graph",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.wind",
+                  "name": "Wind"
+                }
+              ],
+              "grid_options": {
+                "columns": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "This week",
+              "icon": "mdi:calendar-week"
+            },
+            {
+              "type": "weather-forecast",
+              "entity": "weather.home",
+              "forecast_type": "daily",
+              "show_current": false,
+              "show_forecast": true,
+              "forecast_slots": 7,
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "heading",
+              "heading": "Tropics & alerts",
+              "icon": "mdi:weather-hurricane"
+            },
+            {
+              "type": "markdown",
+              "content": "{% set f = state_attr('sensor.weather_alerts', 'features') or [] %}\n{% if not has_value('sensor.weather_alerts') %}\n⚠️ **Weather alerts can't be checked right now.**\n{% elif f | count == 0 %}\n✅ **No weather alerts** for home right now.\n{% else %}\n{% for a in f %}{% set p = a.properties %}\n{% set tropical = 'Hurricane' in p.event or 'Tropical' in p.event or 'Storm Surge' in p.event %}\n### {{ '🌀' if tropical else '🔴' if p.severity in ['Extreme','Severe'] else '⚠️' }} {{ p.event }}\n{{ p.headline }}\n_{{ p.severity }} · until {{ as_timestamp(p.ends or p.expires) | timestamp_custom('%a %-I:%M %p') if (p.ends or p.expires) else 'further notice' }}_\n\n{% endfor %}\n{% endif %}",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "markdown",
+              "content": "{% set storms = state_attr('sensor.active_tropical_storms', 'activeStorms') or [] %}\n{% set hl = state_attr('zone.home', 'latitude') | float(0) %}\n{% set ho = state_attr('zone.home', 'longitude') | float(0) %}\n{% set types = {'HU':'Hurricane','TS':'Tropical Storm','TD':'Tropical Depression','STS':'Subtropical Storm','STD':'Subtropical Depression','PTC':'Potential Tropical Cyclone','PC':'Post-Tropical Cyclone'} %}\n{% set dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'] %}\n{% if not has_value('sensor.active_tropical_storms') %}\n⚠️ **Tropical storms can't be checked right now.**\n{% elif storms | count == 0 %}\n🌤️ **No active tropical storms or hurricanes** in the Atlantic or Eastern Pacific.\n{% else %}\n{% for s in storms | sort(attribute='intensity', reverse=true) %}\n{% set kt = s.intensity | int(0) %}\n{% set cat = 5 if kt >= 137 else 4 if kt >= 113 else 3 if kt >= 96 else 2 if kt >= 83 else 1 if kt >= 64 else 0 %}\n{% set la = s.latitudeNumeric | float(0) %}{% set lo = s.longitudeNumeric | float(0) %}\n{% set r = pi / 180 %}\n{% set miles = 3958.8 * 2 * asin(sqrt(sin((la - hl) * r / 2) ** 2 + cos(hl * r) * cos(la * r) * sin((lo - ho) * r / 2) ** 2)) %}\n{% set mv = s.movementDir | int(-1) %}\n### 🌀 {{ types.get(s.classification, s.classification) }} {{ s.name }}{{ ' · Category ' ~ cat if s.classification == 'HU' and cat > 0 else '' }}\n**{{ (kt * 1.15078) | round(0) | int }} mph** winds · {{ s.pressure }} mb{{ ' · moving ' ~ dirs[((mv + 11.25) / 22.5) | int % 16] ~ ' at ' ~ ((s.movementSpeed | float(0)) * 1.15078) | round(0) | int ~ ' mph' if mv >= 0 else '' }}\nAbout **{{ miles | round(0) | int }} miles** from home · updated {{ as_timestamp(s.lastUpdate) | timestamp_custom('%a %-I:%M %p') }}{% if s.publicAdvisory is mapping and s.publicAdvisory.url %} · [Advisory]({{ s.publicAdvisory.url }}){% endif %}\n\n{% endfor %}\n{% endif %}",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "picture",
+              "image": "https://www.nhc.noaa.gov/xgtwo/two_atl_7d0.png",
+              "alt_text": "NHC 7-day Atlantic tropical outlook",
+              "tap_action": {
+                "url_path": "https://www.nhc.noaa.gov/gtwo.php?basin=atlc&fdays=7",
+                "action": "url"
+              },
+              "grid_options": {
+                "columns": 12
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Home",
+      "path": "home",
+      "icon": "mdi:home",
+      "type": "sections",
+      "theme": "Family Bright",
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Add your lights, locks and thermostats here"
+            },
+            {
+              "type": "custom:kiosk-exit-card"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Media",
+      "path": "media",
+      "icon": "mdi:radio",
+      "type": "panel",
+      "theme": "Family Bright",
+      "cards": [
+        {
+          "type": "custom:family-media-card",
+          "favorites_entity": "todo.radio",
+          "ma_entry": "YOUR_MUSIC_ASSISTANT_ENTRY_ID",
+          "default_player": "media_player.wall_calendar"
+        }
+      ]
+    },
+    {
+      "title": "People",
+      "path": "people",
+      "icon": "mdi:account-group",
+      "type": "panel",
+      "theme": "Family Bright",
+      "cards": [
+        {
+          "type": "custom:family-people-card",
+          "title": "Family",
+          "family_entity": "todo.family"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 The code in this repository is MIT licensed (see `LICENSE`), with two exceptions:
 
 - `wall-display/gnome-extension/` is GPL-2.0-or-later, because GNOME Shell extensions run as part of GNOME Shell. The license text is in that folder.
-- The icon outlines in `home-assistant/www/family-media-card.js` come from [Material Design Icons](https://github.com/Templarian/MaterialDesign) (Pictogrammers, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+- The icon outlines in `custom_components/family_sync/frontend/family-media-card.js` come from [Material Design Icons](https://github.com/Templarian/MaterialDesign) (Pictogrammers, [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)).
 
 The projects below are installed separately. None of their code is included here.
 

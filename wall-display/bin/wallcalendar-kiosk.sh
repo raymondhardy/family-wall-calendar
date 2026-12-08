@@ -1,6 +1,6 @@
 #!/bin/bash
 # Wall calendar kiosk: start (default) or stop.
-# Settings: ~/.config/wallcalendar/config.env (see config.env.example)
+# Settings: ~/.config/wallcalendar/config.env (written by install.sh)
 . "$HOME/.config/wallcalendar/config.env"
 URL="${HA_URL%/}/family-calendar/calendar"
 HOSTPORT="${HA_URL#*://}"; HOSTPORT="${HOSTPORT%%/*}"

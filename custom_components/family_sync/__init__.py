@@ -1,12 +1,10 @@
-"""Family sync: keeps ChoreOps people in step with the People tab (todo.family).
+"""Family Wall Calendar: loads the dashboard cards and keeps ChoreOps people in step
+with the People tab (todo.family).
 
 The People card marks a person "ChoreOps: pending" (add) or "ChoreOps: remove".
 This integration finishes that inside Home Assistant by running ChoreOps' own
 settings flow, so it works from any device (including non-admin users) without
 storing an access token.
-
-Runs when the family list changes, every 15 minutes as a safety net, and on the
-family_sync.sync_choreops service (the People card calls it right after a change).
 """
 from __future__ import annotations
 
@@ -14,19 +12,33 @@ import asyncio
 import logging
 import re
 from datetime import timedelta
-
+from pathlib import Path
 from urllib.parse import urlparse
 
 import aiohttp
-from homeassistant.components.http import HomeAssistantView
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.components import frontend, panel_custom, persistent_notification
+from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.components.lovelace.const import LOVELACE_DATA
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_THEMES_UPDATED, Platform
+from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
-from homeassistant.helpers.typing import ConfigType
+from homeassistant.helpers.start import async_at_started
+from homeassistant.loader import async_get_integration
+from homeassistant.util.yaml import load_yaml
 
-DOMAIN = "family_sync"
+from .const import CONF_WEATHER, DOMAIN
+
+PLATFORMS = [Platform.SENSOR]
+URL_PATH = "family-calendar"
+NOTIFICATION = "family_sync_setup"
+CARDS = (
+    "family-extras", "family-chores-card", "family-habits-card", "family-shopping-card",
+    "family-people-card", "family-media-card", "kiosk-exit-card",
+)
 FAMILY = "todo.family"
+KIOSK_MODE_NOTIFICATION = "family_sync_choreops_kiosk_mode"
 CHOREOPS_HELPER = "sensor.system_choreops_dashboard_helper"
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +46,7 @@ RE_STATE = re.compile(r"^\s*choreops:\s*([a-z]+)\s*$", re.I | re.M)
 RE_COLOR = re.compile(r"^\s*color:\s*(#[0-9a-f]{6})\s*$", re.I | re.M)
 
 
-async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     lock = asyncio.Lock()
 
     async def sync(*_args) -> None:
@@ -43,19 +55,82 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         async with lock:
             try:
                 await _sync(hass)
+                persistent_notification.async_dismiss(hass, KIOSK_MODE_NOTIFICATION)
+            except KioskModeOff:
+                persistent_notification.async_create(
+                    hass,
+                    "Turn on kiosk mode in ChoreOps: Settings > Devices & services > ChoreOps > Configure. "
+                    "New people get their chore lanes within 15 minutes.",
+                    "Chore lanes are waiting", KIOSK_MODE_NOTIFICATION,
+                )
             except Exception:  # noqa: BLE001 - keep the timer alive
                 _LOGGER.exception("ChoreOps sync failed")
 
     async def handle_service(call: ServiceCall) -> None:
         await sync()
 
+    await _setup_frontend(hass, entry)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
     hass.services.async_register(DOMAIN, "sync_choreops", handle_service)
-    hass.http.register_view(FrameableView(hass))
+    entry.async_on_unload(lambda: hass.services.async_remove(DOMAIN, "sync_choreops"))
     # Safety net only; changes are handled immediately via the service call / list change.
-    async_track_time_interval(hass, sync, timedelta(minutes=15))
-    async_track_state_change_event(hass, [FAMILY], sync)
-    hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, sync)
+    entry.async_on_unload(async_track_time_interval(hass, sync, timedelta(minutes=15)))
+    entry.async_on_unload(async_track_state_change_event(hass, [FAMILY], sync))
+    entry.async_on_unload(async_at_started(hass, sync))
+
+    if URL_PATH not in hass.data[LOVELACE_DATA].dashboards:
+        persistent_notification.async_create(
+            hass, "[Open the setup page](/family-setup) to choose your calendars and create the dashboard.",
+            "Family Wall Calendar", NOTIFICATION,
+        )
     return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def _setup_frontend(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Serve and load the cards, add the setup page and the theme."""
+    version = (await async_get_integration(hass, DOMAIN)).version
+    base = f"/family_sync_files/{version}"  # new address for each version, so browsers never use old cards
+    here = Path(__file__).parent
+    if DOMAIN not in hass.data:  # web addresses can't be removed again, so register them once
+        hass.data[DOMAIN] = True
+        await hass.http.async_register_static_paths([StaticPathConfig(base, str(here / "frontend"), True)])
+        hass.http.register_view(FrameableView(hass))
+
+    for card in CARDS:
+        url = f"{base}/{card}.js"
+        frontend.add_extra_js_url(hass, url)
+        entry.async_on_unload(lambda url=url: frontend.remove_extra_js_url(hass, url))
+
+    # Opened from the notification, or with Configure on the integration's page
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path="family-setup",
+        webcomponent_name="family-setup-panel",
+        module_url=f"{base}/family-setup.js",
+        require_admin=True,
+        config_panel_domain=DOMAIN,
+        config={"weather": entry.data[CONF_WEATHER]},
+    )
+    entry.async_on_unload(lambda: frontend.async_remove_panel(hass, "family-setup"))
+
+    # Home Assistant has no official way for an integration to add a theme, so put it in
+    # the loaded list, and again whenever themes are reloaded.
+    theme = await hass.async_add_executor_job(load_yaml, str(here / "theme.yaml"))
+
+    @callback
+    def add_theme(_event=None) -> None:
+        themes = hass.data.get("frontend_themes")
+        if isinstance(themes, dict) and not theme.keys() <= themes.keys():
+            hass.data["frontend_themes"] = {**themes, **theme}
+            hass.bus.async_fire(EVENT_THEMES_UPDATED)
+
+    add_theme()
+    entry.async_on_unload(hass.bus.async_listen(EVENT_THEMES_UPDATED, add_theme))
 
 
 class FrameableView(HomeAssistantView):
@@ -99,6 +174,10 @@ class FrameableView(HomeAssistantView):
         return self.json({"frameable": not blocked})
 
 
+class KioskModeOff(Exception):
+    """ChoreOps won't add people without a login until its kiosk mode is on."""
+
+
 def _choreops_names(hass: HomeAssistant) -> list[str]:
     helper = hass.states.get(CHOREOPS_HELPER)
     if not helper:
@@ -121,6 +200,9 @@ async def _run_flow(hass: HomeAssistant, steps: list[dict]) -> None:
     try:
         for data in steps:
             result = await mgr.async_configure(flow_id, data)
+            if result.get("errors") == {"base": ""}:
+                # ChoreOps' warning that people without their own login can't tick off chores
+                raise KioskModeOff
             if result.get("errors"):
                 raise RuntimeError(f"ChoreOps refused: {result['errors']}")
             if result.get("type") != "form":

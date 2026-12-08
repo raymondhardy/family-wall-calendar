@@ -5,7 +5,7 @@
 //   Slots: Morning, Night          (or)   Count: 7
 //   Done: 2026-11-27 | Morning     (or)   Done: 2026-11-27 | 3      <- today's progress
 //   Log: 2026-11-25:2/2 2026-11-26:1/2 2026-11-27:1/2               <- daily history (~6 weeks)
-import { FamilyPeople, pickPeople } from "./family-people.js?v=3";
+import { FamilyPeople, pickPeople } from "./family-people.js";
 
 const SLOT_ICON = { Morning: "☀️", Night: "🌙" };
 const EVERYONE = "__everyone__";

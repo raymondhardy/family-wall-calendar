@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Family Wall Calendar",
+        "description": "Pick the weather source for the Weather tab. Next, open the setup page from the notification to choose your calendars.",
+        "data": { "weather": "Weather" }
+      }
+    }
+  },
+  "services": {
+    "sync_choreops": {
+      "name": "Sync ChoreOps people",
+      "description": "Adds or removes ChoreOps people to match the People tab."
+    }
+  }
+}

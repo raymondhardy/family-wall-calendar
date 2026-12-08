@@ -1,7 +1,7 @@
 // Shared helper for the family cards: the family member list lives in a Home Assistant
 // to-do list (default todo.family). Each item = one person; description holds "Color: #RRGGBB".
 // Usage inside a card:
-//   import { FamilyPeople } from "/local/family-people.js?v=1";
+//   import { FamilyPeople } from "./family-people.js";
 //   this._people = new FamilyPeople(() => this._render());   // then .connect(hass, entity)
 //   this._people.list  -> [{ uid, name, color }]
 //   this._people.color("Alex")

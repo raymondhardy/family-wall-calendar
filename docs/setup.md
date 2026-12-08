@@ -1,170 +1,100 @@
 # Setup
 
-You need a running Home Assistant. For the wall display you also need a small PC with a touchscreen.
+You need Home Assistant 2026.11 or newer. For the wall display you also need a small PC with a touchscreen.
 
 ## Part 1: Home Assistant
+
+Everything here is done in the Home Assistant web page. There are no scripts to run and no YAML to edit.
 
 ### 1. Connect the calendar
 
 Follow Home Assistant's [Google Calendar guide](https://www.home-assistant.io/integrations/google/). Any other calendar integration works too.
 
-### 2. Install the add-ons
+You also need a weather integration. Home Assistant normally sets one up for you.
 
-From the Home Assistant Marketplace (HACS on older versions):
+### 2. Install from the Marketplace
 
-- [Daylight Calendar Card](https://github.com/superdingo101/daylight-calendar-card)
-- [ChoreOps](https://github.com/ccpk1/ChoreOps). Restart Home Assistant, add the integration, and turn on kiosk mode in its options so the wall display can tick off chores.
+This uses the Home Assistant Marketplace (HACS on older versions).
 
-For the Media tab, install the [Music Assistant](https://www.music-assistant.io/) app and integration, and add its RadioBrowser provider.
+1. Install [Daylight Calendar Card](https://github.com/superdingo101/daylight-calendar-card). It draws the calendar.
+2. Open **⋮ > Custom repositories**, paste `https://github.com/raymondhardy/family-wall-calendar`, choose the type **Integration**, and add it.
+3. Find **Family Wall Calendar** and download it.
+4. Restart Home Assistant.
 
-### 3. Create the lists
+These two are optional, and you can add them later:
 
-In **Settings > Devices & services**, add the **Local to-do** integration five times, with these names:
+- [ChoreOps](https://github.com/ccpk1/ChoreOps) for the Chores tab. After adding the integration, turn on **kiosk mode** in its general options. Without it, people can't get chore lanes.
+- [Music Assistant](https://www.home-assistant.io/integrations/music_assistant/) for the Media tab. Add its RadioBrowser provider too.
 
-`Family`, `Habits`, `Shopping`, `Stores`, `Radio`
+<details>
+<summary>No Marketplace? Copy one folder instead</summary>
 
-### 4. Copy the files
+Download this repository as a ZIP. Using the Samba or File editor app, copy `custom_components/family_sync` into your `config/custom_components` folder, then restart Home Assistant. Install Daylight Calendar Card by following its own instructions.
 
-Copy the contents of these folders into your Home Assistant `config` folder:
+</details>
 
-| From | To |
-|---|---|
-| `home-assistant/www/` | `config/www/` |
-| `home-assistant/custom_components/` | `config/custom_components/` |
-| `home-assistant/themes/` | `config/themes/` |
-| `home-assistant/packages/` | `config/packages/` |
+### 3. Add the integration
 
-In `packages/family_dashboard.yaml`, replace `LATITUDE,LONGITUDE` with your location, such as `41.88,-87.63`. Outside the US, delete the weather alerts block.
+1. Go to **Settings > Devices & services > Add integration** and choose **Family Wall Calendar**.
+2. Pick your weather entity.
+3. Open the setup page from the notification that appears. It is also at `/family-setup`.
+4. Tick the calendars to show and press **Set up**.
+5. Open the dashboard's **People** tab and add your family.
 
-Merge this into `configuration.yaml`. If you already have a `homeassistant:` or `frontend:` section, add the lines there:
+If you add ChoreOps or Music Assistant later, open the setup page again. It adds the missing tab and leaves your other tabs alone.
 
-```yaml
-homeassistant:
-  packages: !include_dir_named packages
-frontend:
-  themes: !include_dir_merge_named themes
-```
-
-The weather sensors expect a weather entity called `weather.home`. If yours is named differently, change it in the package and the dashboard.
-
-Check the configuration, then restart Home Assistant.
-
-### 5. Add the cards
-
-In **Settings > Dashboards > ⋮ > Resources**, add each of these as a JavaScript module:
-
-```text
-/local/family-chores-card.js?v=1
-/local/family-habits-card.js?v=1
-/local/family-shopping-card.js?v=1
-/local/family-people-card.js?v=1
-/local/family-media-card.js?v=1
-/local/family-extras.js?v=1
-/local/kiosk-exit-card.js?v=1
-```
-
-`family-people.js` is loaded by the other cards, so don't add it. After changing a card, raise its `?v=` number so browsers load the new version.
-
-### 6. Create the dashboard
-
-1. Add a new dashboard with the URL `family-calendar`.
-2. Open its **Raw configuration editor** and paste in [`examples/dashboard.yaml`](../examples/dashboard.yaml).
-3. Change the `calendar.*` names to yours.
-4. For the Media tab, replace `YOUR_MUSIC_ASSISTANT_ENTRY_ID`. To find it, go to **Developer tools > Actions**, choose **Music Assistant: Search**, pick your Music Assistant instance, and switch to YAML mode. It is the `config_entry_id` value.
-5. Open the **People** tab and add your family. Their chore lanes are created for you.
-
-### 7. Create the wall display's user
+### 4. Create the wall display's user
 
 In **Settings > People > Users**, add a user with the display name `Wall calendar`. Leave **Administrator** off and allow local network login only.
 
-The name matters: `family-extras.js` uses it to turn on the kiosk features (screensaver, hidden sidebar, no search or Assist). To use another name, change `KIOSK_USER` in that file.
+The name matters: it turns on the kiosk features (screensaver, hidden sidebar, no search or Assist).
+
+### What this adds to Home Assistant
+
+| When | What |
+|---|---|
+| Adding the integration | The dashboard cards, the theme, weather sensors, and a sync that creates ChoreOps chore lanes for your family. In the US, also weather alert and tropical storm sensors. |
+| Pressing **Set up** | Five Local to-do lists (Family, Habits, Shopping, Stores, Radio) and a dashboard at `/family-calendar` |
+
+It doesn't change `configuration.yaml` or your other dashboards. Removing the integration leaves the lists and the dashboard in place, and you can delete those yourself.
+
+### Coming from the first version?
+
+If you copied the files by hand, remove these before adding the integration, or the cards load twice:
+
+- the `/local/family-*.js` and `/local/kiosk-exit-card.js` dashboard resources
+- `packages/family_dashboard.yaml` and `themes/family.yaml`
+- any `family_sync:` line in `configuration.yaml`
+
+Your lists and dashboard carry on working.
 
 ## Part 2: Wall display
 
-These steps are for Ubuntu 26.04 with GNOME. Run them as the kiosk's Linux user, from the repository folder.
-
-### 1. Install packages
+On a PC with Ubuntu 26.04 Desktop, sign in as the user that will show the calendar. Open a terminal and run:
 
 ```sh
-sudo apt install epiphany-browser squeezelite-pulseaudio ibus-typing-booster
+sudo apt install git
+git clone https://github.com/raymondhardy/family-wall-calendar
+bash family-wall-calendar/wall-display/install.sh
 ```
 
-### 2. Add your settings
+It asks for your Home Assistant address, your Music Assistant host (optional) and a PIN for leaving the kiosk. Restart the PC when it finishes. Firefox opens full screen: sign in once as the `Wall calendar` user and choose to stay logged in.
 
-```sh
-mkdir -p ~/.config/wallcalendar
-cp wall-display/config.env.example ~/.config/wallcalendar/config.env
-nano ~/.config/wallcalendar/config.env
-```
+For word suggestions on the on-screen keyboard, add **Typing Booster** as an input source in **Settings > Keyboard**.
 
-Set `HA_URL` to the exact address the display should open. Then choose an exit PIN of up to 8 digits:
+### What the installer changes
 
-```sh
-(umask 077; read -rsp "Exit PIN: " p; printf '%s' "$p" > ~/.config/wallcalendar/pin)
-```
+- Installs Epiphany (for pop-up websites), Typing Booster and, if you use Music Assistant, Squeezelite
+- Starts the calendar full screen at sign-in, with a small local service that checks the exit PIN
+- Signs this user in automatically and never locks the screen
+- Turns the screen black after two minutes. The tap that wakes it doesn't press anything.
+- Turns on the on-screen keyboard, with fixes for GNOME 50
+- Sets Firefox policies that stop first-run pages, pop-ups and password prompts
+- Restarts the login screen if the desktop crashes
 
-### 3. Install the kiosk
+The last one means that logging out sends you straight back into the kiosk. To do maintenance as another user, first run `sudo systemctl stop kiosk-session-watchdog.timer`.
 
-```sh
-mkdir -p ~/.local/bin ~/.config/systemd/user ~/.config/autostart ~/.local/share/applications
-install -m 755 wall-display/bin/wallcalendar-kiosk.sh wall-display/bin/kiosk-control.py ~/.local/bin/
-cp wall-display/systemd/user/{kiosk-control,squeezelite}.service ~/.config/systemd/user/
-sed "s/YOUR_USER/$USER/" wall-display/applications/wallcalendar-kiosk.desktop > ~/.config/autostart/wallcalendar-kiosk.desktop
-sed "s/YOUR_USER/$USER/" wall-display/applications/wallcalendar.desktop > ~/.local/share/applications/wallcalendar.desktop
-sudo install -D -m 644 wall-display/firefox/policies.json /etc/firefox/policies/policies.json
-systemctl --user daemon-reload
-systemctl --user enable --now kiosk-control squeezelite
-```
-
-Skip `squeezelite` if you don't use Music Assistant.
-
-### 4. Keep the screen usable
-
-Turn on **Automatic Login** in **Settings > System > Users**, then:
-
-```sh
-gsettings set org.gnome.desktop.session idle-delay 120
-gsettings set org.gnome.desktop.screensaver lock-enabled false
-gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing
-gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true
-```
-
-The screen goes black after two minutes. The tap that wakes it does not press anything.
-
-### 5. Recover from desktop crashes
-
-This restarts the login screen if the kiosk session disappears:
-
-```sh
-echo "KIOSK_USER=$USER" | sudo tee /etc/default/wallcalendar
-sudo install -m 755 wall-display/bin/kiosk-session-watchdog /usr/local/bin/
-sudo cp wall-display/systemd/system/kiosk-session-watchdog.* /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now kiosk-session-watchdog.timer
-```
-
-While it is on, logging out sends you straight back into the kiosk. Stop the timer before doing maintenance as another user.
-
-### 6. Keyboard tweaks (GNOME 50)
-
-Keeps the on-screen keyboard from jumping and turns off edge swipes:
-
-```sh
-mkdir -p ~/.local/share/gnome-shell/extensions/family-osk@wallcalendar
-cp wall-display/gnome-extension/* ~/.local/share/gnome-shell/extensions/family-osk@wallcalendar/
-```
-
-Log out and back in, then run:
-
-```sh
-gnome-extensions enable family-osk@wallcalendar
-```
-
-For word suggestions, add **Typing Booster** as an input source in **Settings > Keyboard**.
-
-### 7. Start it
-
-Reboot. Firefox opens full screen. Sign in once as the `Wall calendar` user and choose to stay logged in.
+Your original login and Firefox policy files are kept next to the new ones, ending in `.before-wallcalendar`.
 
 ## Part 3: Remote view (optional)
 
@@ -227,11 +157,8 @@ A blank keyring password means anything saved in it is stored unencrypted. Only 
 
 ## Updating
 
-Copy the changed files again, raise the `?v=` numbers, and restart Firefox on the wall display:
-
-```sh
-pkill -f "[f]irefox --kiosk"
-```
+- **Home Assistant:** update Family Wall Calendar in the Marketplace and restart.
+- **Wall display:** run `git -C family-wall-calendar pull`, then run the installer again and restart the PC. Press Enter to keep each earlier answer.
 
 ## Keep private things out of Git
 

@@ -53,15 +53,10 @@ None of this is required. Home Assistant can run on anything it supports, and th
 
 ## Set it up
 
-Follow [docs/setup.md](docs/setup.md). You can stop after the Home Assistant part and use the dashboard on a tablet or phone.
+1. **Home Assistant:** add `https://github.com/raymondhardy/family-wall-calendar` as a custom repository (type Integration) in the Marketplace or HACS, and install it along with [Daylight Calendar Card](https://github.com/superdingo101/daylight-calendar-card). Restart, add the **Family Wall Calendar** integration, and its setup page builds the lists and dashboard for you.
+2. **Wall display (optional):** run `wall-display/install.sh` on an Ubuntu PC with a touchscreen. Without one, use the dashboard on a tablet or phone.
 
-To try the cards without Home Assistant, install Node.js and run:
-
-```sh
-node demo/serve.mjs
-```
-
-Then open <http://localhost:8099/demo/?card=habits>. Other cards: `chores`, `shopping`, `media`, `people`. For `calendar`, first save the Daylight card's `skylight-calendar-card.js` in `demo/vendor/`.
+[docs/setup.md](docs/setup.md) has the full steps and lists what each part changes.
 
 ## Good to know
 

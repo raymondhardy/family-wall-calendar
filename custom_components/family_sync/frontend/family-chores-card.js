@@ -4,7 +4,7 @@
  * profile automatically gets a lane. Chores assigned with "Anyone" use
  * completion_criteria shared_first and live in the Shared lane.
  */
-import { FamilyPeople, pickPeople } from "./family-people.js?v=3";
+import { FamilyPeople, pickPeople } from "./family-people.js";
 
 const DONE_STATES = ["approved", "completed", "completed_by_other", "done"];
 const FREQUENCIES = [

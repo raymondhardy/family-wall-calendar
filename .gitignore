@@ -5,5 +5,5 @@ user-mapping.xml
 secrets.yaml
 .storage/
 __pycache__/
-# third-party card, downloaded for the demo only
-demo/vendor/
+# local-only demo used to take the screenshots
+demo/

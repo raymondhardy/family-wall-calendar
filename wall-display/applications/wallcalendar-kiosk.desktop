@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=Wall Calendar Kiosk
-Exec=/home/YOUR_USER/.local/bin/wallcalendar-kiosk.sh
+Exec=YOUR_USER_HOME/.local/bin/wallcalendar-kiosk.sh
 X-GNOME-Autostart-enabled=true
 X-GNOME-Autostart-Delay=3

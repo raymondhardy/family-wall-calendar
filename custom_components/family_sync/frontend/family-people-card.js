@@ -1,7 +1,7 @@
 // Family people card: add/remove family members and pick their colors.
 // (These are not Home Assistant logins.) Stored in a to-do list (default todo.family).
 // New people are also set up in ChoreOps by Home Assistant's "Family sync" integration.
-import { FamilyPeople, describePerson, choreopsNames } from "./family-people.js?v=2";
+import { FamilyPeople, describePerson, choreopsNames } from "./family-people.js";
 
 const PRESETS = ["#3B82F6", "#10B981", "#EC4899", "#F97316", "#06B6D4", "#EAB308", "#A855F7", "#EF4444", "#14B8A6", "#64748B"];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -177,7 +177,7 @@ class FamilyPeopleCard extends HTMLElement {
     if (!this.shadowRoot) return;
     this._renderChips();
     const list = this._people.list;
-    const status = (p) => p.choreops === "pending" ? "Chores lane: setting up…"
+    const status = (p) => p.choreops === "pending" ? (this._hass?.services?.choreops ? "Chores lane: setting up…" : "Habits only")
       : p.choreops === "yes" || choreopsNames(this._hass).some((n) => n.toLowerCase() === p.name.toLowerCase()) ? "Chores and Habits" : "Habits only";
     this.shadowRoot.querySelector(".list").innerHTML = list.length
       ? list.map((p) => `<div class="person" style="--c:${p.color}">
