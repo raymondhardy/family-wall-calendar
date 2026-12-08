@@ -41,6 +41,16 @@ Google Calendar ──> Home Assistant ──> Wall display (Ubuntu + Firefox ki
 
 People, habits, stores and favorite stations are ordinary Home Assistant to-do lists. That lets the wall display use a limited, non-admin account, and Home Assistant backups include everything.
 
+## Hardware I used
+
+| Part | Model |
+|---|---|
+| Home Assistant server | Beelink BT3 Pro mini PC (Intel Atom x5-Z8350, 4 GB RAM) running Home Assistant OS |
+| Wall display PC | DreamQuest DQ05 Pro Plus mini PC (Intel N95, 512 GB SSD) running Ubuntu |
+| Screen | UPERFECT 1080p USB touchscreen with built-in audio |
+
+None of this is required. Home Assistant can run on anything it supports, and the kiosk scripts should work on any PC that runs Ubuntu with a USB touchscreen.
+
 ## Set it up
 
 Follow [docs/setup.md](docs/setup.md). You can stop after the Home Assistant part and use the dashboard on a tablet or phone.
