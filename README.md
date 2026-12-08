@@ -47,7 +47,7 @@ People, habits, stores and favorite stations are ordinary Home Assistant to-do l
 |---|---|
 | Home Assistant server | Beelink BT3 Pro mini PC (Intel Atom x5-Z8350, 4 GB RAM) running Home Assistant OS |
 | Wall display PC | DreamQuest DQ05 Pro Plus mini PC (Intel N95, 512 GB SSD) running Ubuntu |
-| Screen | UPERFECT 1080p USB touchscreen with built-in audio |
+| Screen | Ultra-thin 1080p touchscreen, around 22 inches |
 
 None of this is required. Home Assistant can run on anything it supports, and the kiosk scripts should work on any PC that runs Ubuntu with a USB touchscreen.
 
