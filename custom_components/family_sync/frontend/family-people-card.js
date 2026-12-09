@@ -56,13 +56,20 @@ class FamilyPeopleCard extends HTMLElement {
   async _pickColor(person) {
     const hex = await window.familyPickColor?.(person.color, `${person.name}'s color`);
     if (!hex) return;
-    await this._svc("update_item", { item: person.uid, description: describePerson({ color: hex, choreops: person.choreops }) });
+    await this._svc("update_item", { item: person.uid, description: describePerson({ color: hex, choreops: person.choreops, also: person.also }) });
+  }
+
+  async _saveAlso(person, value) {
+    const also = value.split(",").map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean).join(", ");
+    if (also === (person.also || "")) return;
+    await this._svc("update_item", { item: person.uid, description: describePerson({ color: person.color, choreops: person.choreops, also }) });
+    this._msg(also ? `Voice commands now know ${person.name} as ${also} too.` : `Removed the other names for ${person.name}.`);
   }
 
   async _remove(person, alsoChores) {
     if (alsoChores && person.choreops !== "pending") {
       // mark for removal; Family sync removes them from ChoreOps and then deletes the list entry
-      await this._svc("update_item", { item: person.uid, description: describePerson({ color: person.color, choreops: "remove" }) });
+      await this._svc("update_item", { item: person.uid, description: describePerson({ color: person.color, choreops: "remove", also: person.also }) });
       await this._syncNow();
     } else {
       await this._svc("remove_item", { item: [person.uid] });
@@ -95,6 +102,7 @@ class FamilyPeopleCard extends HTMLElement {
         .who { flex:1; }
         .who b { font-size: 1.2rem; display:block; }
         .who small { color: var(--secondary-text-color); }
+        .who input.also { margin-top: 8px; width: 100%; min-height: 44px; font-size: 1rem; }
         .rm { min-height:44px; padding: 0 16px; background: transparent; color: var(--error-color,#ef4444); font-weight:600; }
         .empty { color: var(--secondary-text-color); text-align:center; padding: 30px; }
         .confirm { position:fixed; inset:0; background: rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:10; }
@@ -123,6 +131,9 @@ class FamilyPeopleCard extends HTMLElement {
     const r = this.shadowRoot;
     r.getElementById("pname").addEventListener("keydown", (e) => { if (e.key === "Enter") this._add(); });
     r.addEventListener("click", (e) => this._onClick(e));
+    const saveAlso = (el) => { const p = this._people.list.find((x) => x.uid === el.dataset.uid); if (p) this._saveAlso(p, el.value); };
+    r.addEventListener("change", (e) => { if (e.target.classList?.contains("also")) saveAlso(e.target); });
+    r.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("also")) e.target.blur(); });
   }
 
   async _onClick(e) {
@@ -182,7 +193,8 @@ class FamilyPeopleCard extends HTMLElement {
     this.shadowRoot.querySelector(".list").innerHTML = list.length
       ? list.map((p) => `<div class="person" style="--c:${p.color}">
           <button class="sw" data-a="color" data-uid="${esc(p.uid)}" aria-label="Change ${esc(p.name)}'s color">${esc(p.name[0] || "")}</button>
-          <div class="who"><b>${esc(p.name)}</b><small>${esc(status(p))}</small></div>
+          <div class="who"><b>${esc(p.name)}</b><small>${esc(status(p))}${p.also && !this._editing ? ` · also called ${esc(p.also)}` : ""}</small>
+            ${this._editing ? `<input class="also" data-uid="${esc(p.uid)}" value="${esc(p.also || "")}" placeholder="Also called, e.g. Mom (for voice)" autocomplete="off">` : ""}</div>
           ${this._editing ? `<button class="rm" data-a="rm" data-uid="${esc(p.uid)}">Remove</button>` : ""}</div>`).join("")
       : `<div class="empty">No people yet. Add your family above.</div>`;
   }

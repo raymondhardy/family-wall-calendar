@@ -33,6 +33,26 @@ DASHBOARD_FILE = "lovelace.family_calendar"
 CHOREOPS_HELPER = "sensor.system_choreops_dashboard_helper"
 FAMILY = "todo.family"
 DONE_STATES = {"approved", "completed", "completed_by_other", "done", "claimed"}
+HABITS = "todo.habits"
+# Said instead of a name; used for events ("Mom has a dentist appointment Friday at 3").
+ALIASES = {"mom": "Mom", "mommy": "Mom", "mum": "Mom", "dad": "Dad", "daddy": "Dad",
+           "grandma": "Grandma", "grandpa": "Grandpa"}
+ABBREVIATIONS = {"appt": "appointment", "appt.": "appointment", "dr": "doctor", "dr.": "doctor",
+                 "mtg": "meeting", "doc": "doctor", "bday": "birthday", "b-day": "birthday"}
+IRREGULAR = {"drank": "drink", "drunk": "drink", "took": "take", "taken": "take", "ate": "eat",
+             "eaten": "eat", "did": "do", "done": "do", "made": "make", "fed": "feed", "read": "read",
+             "went": "go", "gone": "go", "wrote": "write", "written": "write", "ran": "run",
+             "swept": "sweep", "brought": "bring", "put": "put", "practiced": "practice",
+             "practised": "practice", "washed": "wash", "brushed": "brush", "flossed": "floss",
+             "vacuumed": "vacuum", "emptied": "empty", "tidied": "tidy", "studied": "study",
+             "folded": "fold", "watered": "water", "walked": "walk", "cleaned": "clean",
+             "finished": "finish", "completed": "complete", "meditated": "meditate"}
+FILLER = {"the", "a", "an", "his", "her", "their", "my", "our", "some", "of", "today", "tonight",
+          "just", "already", "now", "this", "morning", "evening", "all", "has", "have", "had", "is",
+          "was", "glass", "glasses", "cup", "cups", "bottle", "bottles", "up", "out", "with", "and"}
+ALL_CHORES = {"chores", "his chores", "her chores", "their chores", "all chores", "all his chores",
+              "all her chores", "all their chores", "all of his chores", "all of her chores",
+              "everything", "all of them", "all his work", "his jobs", "her jobs", "my chores"}
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -42,50 +62,113 @@ SMALL_NUMBERS = {w: i for i, w in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve".split())}
 
 # ---------------------------------------------------------------- sentences
+# Home Assistant runs every trigger that matches, so all sentences go into ONE trigger
+# and the first match in the order below wins: specific sentences first, broad ones last.
 CAL = "[the] [family] calendar"
-SENTENCES: dict[str, list[str]] = {
-    "calendar_list": [
-        "what's on " + CAL + " [{when}]",
-        "what is on " + CAL + " [{when}]",
-        "what's happening {when}",
-        "what is happening {when}",
-        "what do we have [going on] {when}",
-        "(read|tell me) " + CAL + " [{when}]",
-    ],
-    "calendar_add": [
+_WD = "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)[s]"
+DAY = ("(today|tonight|tomorrow [morning|afternoon|evening|night]|the day after tomorrow|this weekend|"
+       "next weekend|this week|next week|[on|this|next|on next|on this] " + _WD + "|(every|each) " + _WD + "|(every|each) (day|weekday)|"
+       "on the {date}|on {date}|this (morning|afternoon|evening))")
+AT = "[(at|from) {time}]"
+SENTENCES: list[tuple[str, list[str]]] = [
+    ("shopping_list", [
+        "what's on [the|my|our] shopping list",
+        "what is on [the|my|our] shopping list",
+        "what's on [the] {store} shopping list",
+        "what is on [the] {store} shopping list",
+        "what (do|does) (we|i) need [to buy|to get]",
+        "what (do|does) (we|i) need [to buy|to get] (at|from) {store}",
+    ]),
+    ("shopping_clear", [
+        "clear [the|my|our] shopping list",
+        "(clear|remove|delete) [the] (checked|done|bought|completed) [off] items [from the shopping list]",
+    ]),
+    ("shopping_done", [
+        "(take|cross|check) {item} off [the|my|our] shopping list",
+        "(take|cross|check) {item} off [the] {store} shopping list",
+        "(remove|delete) {item} from [the|my|our] shopping list",
+        "(remove|delete) {item} from [the] {store} shopping list",
+        "(we|i) (got|bought|picked up) {item}",
+        "(we|i) have {item} now",
+    ]),
+    ("shopping_add", [
+        "add {item} to [the|my|our] shopping list",
+        "add {item} to [the] {store} shopping list",
+        "add {item} to [the] shopping list (at|for) {store}",
+        "(put|stick) {item} on [the|my|our] shopping list",
+        "(put|stick) {item} on [the] {store} shopping list",
+        "(we're out of|we are out of|we ran out of|we're low on|we are low on) {item}",
+    ]),
+    ("chores_list", [
+        "what chores (does|do) {person} have [left] [today]",
+        "what (are|is) {person}'s chores [today]",
+        "what (are|is) {person}s chores [today]",
+        "what chores are left for {person} [today]",
+        "what chores are left [today]",
+        "what chores (are there|do we have) [left] [today]",
+        "(has|did) {person} (done|finished|do|finish) (his|her|their) chores [today]",
+        "(is|are) {person} (done|finished) with (his|her|their) chores [today]",
+        "who (still has|has|hasn't done their|has not done their) chores [left] [today]",
+        "who still (needs|has) to do [their] chores [today]",
+    ]),
+    ("chores_done", [
+        "mark [the] {chore} (done|finished|complete) for {person}",
+    ]),
+    ("habits_list", [
+        "what habits (does|do) {person} have [left] [today]",
+        "what (are|is) {person}'s habits [today]",
+        "what habits are left for {person} [today]",
+        "what habits are left [today]",
+    ]),
+    ("did", [
+        "(did|has) {person} {activity}",
+        "how (many|much) {activity} (has|did) {person} [had|have|drink|drank|done|do] [today]",
+    ]),
+    ("person_schedule", [
+        "what (does|do) {person} have [going on|on|planned] " + DAY,
+        "(what's|what is) on {person}'s (calendar|schedule) [" + DAY + "]",
+        "(what's|what is) {person} doing " + DAY,
+        "(does|is) {person} (have anything|busy) " + DAY,
+    ]),
+    ("calendar_when", [
+        "when (is|was|are) [the|my|our] {details}",
+        "when's [the|my|our] {details}",
+    ]),
+    ("calendar_cancel", [
+        "(cancel|delete|remove) [the|my|our] {details} (from|on|off) " + CAL,
+        "(cancel|delete) [the|my|our] {details}",
+    ]),
+    ("calendar_move", [
+        "(move|change|reschedule|push) [the|my|our] {details} to " + DAY + " " + AT,
+        "(move|change|reschedule|push) [the|my|our] {details} to {time}",
+    ]),
+    ("calendar_add", [
         "(add|put|schedule) {details} (to|on|in) " + CAL,
         "(add|put|schedule) {details} (to|on|in) " + CAL + " {when}",
         "(add|put) to " + CAL + " {details}",
         "(add|create|make) [a] calendar (event|entry) [for] {details}",
-    ],
-    "chores_list": [
-        "what chores (does|do) {person} have [left] [today]",
-        "what (are|is) {person}'s chores [today]",
-        "what (are|is) {person}s chores [today]",
-        "what chores are left [today]",
-        "what chores (are there|do we have) [left] [today]",
-    ],
-    "chores_done": [
-        "{person} (finished|did|completed|has done|is done with) [the] {chore}",
-        "mark [the] {chore} (done|finished|complete) for {person}",
-        "{person} is (done|finished) with [the] {chore}",
-    ],
-    "shopping_add": [
-        "add {item} to [the] shopping list",
-        "add {item} to [my|our] shopping list",
-        "add {item} to [the] {store} shopping list",
-        "add {item} to [the] shopping list (at|for) {store}",
-        "(we need|we're out of|we are out of) {item}",
-    ],
-    "shopping_list": [
-        "what's on [the|my|our] shopping list",
-        "what is on [the|my|our] shopping list",
-        "what do we need [to buy]",
-        "what's on [the] {store} shopping list",
-        "what is on [the] {store} shopping list",
-        "what do we need (at|from) {store}",
-    ],
-}
+        "(add|put|schedule|book|plan|set up|make) {details} " + DAY + " " + AT,
+        "(add|put|schedule|book|plan|set up|make) {details} (at|for) {time} " + DAY,
+        "(schedule|book|plan|set up) (a|an) {details}",
+        "remind (me|us) [to|about] {details}",
+    ]),
+    ("calendar_list", [
+        "what's on " + CAL + " [{when}]",
+        "what is on " + CAL + " [{when}]",
+        "(read|tell me) " + CAL + " [{when}]",
+        "(what's|what is|what are|tell me|read) [on] (the|our|my) [family] (schedule|plans|agenda) [{when}]",
+        "(what's|what is) [on] [the] [family] (schedule|agenda) [{when}]",
+        "(what's|what is) (happening|going on|on|planned) " + DAY,
+        "what do we have [going on|planned] " + DAY,
+        "what are we doing " + DAY,
+        "(is there|do we have|have we got) anything [going on|planned|on] " + DAY,
+        "(are we|am i) (busy|free) " + DAY,
+    ]),
+    ("need", [
+        "(i|we) (need|want) to (schedule|book|plan|have) {details}",
+        "(i|we) (need|have|have got|want) {details}",
+    ]),
+]
 
 
 def register(hass: HomeAssistant) -> list:
@@ -97,27 +180,84 @@ def register(hass: HomeAssistant) -> list:
         return []
     handlers = {
         "calendar_list": _calendar_list,
+        "person_schedule": _person_schedule,
+        "calendar_when": _calendar_when,
         "calendar_add": _calendar_add,
+        "calendar_cancel": _calendar_cancel,
+        "calendar_move": _calendar_move,
+        "need": _need,
         "chores_list": _chores_list,
         "chores_done": _chores_done,
+        "habits_list": _habits_list,
+        "did": _did,
         "shopping_add": _shopping_add,
+        "shopping_done": _shopping_done,
+        "shopping_clear": _shopping_clear,
         "shopping_list": _shopping_list,
     }
     mgr = get_agent_manager(hass)
     unsubs = []
-    for key, sentences in SENTENCES.items():
-        handler = handlers[key]
+    trigger_unsub: list = []
+    current: list = [None]
 
-        async def callback(user_input, result, handler=handler):
+    def build(names: list[str]) -> None:
+        """(Re)register one trigger holding every sentence, in priority order.
+        Sentences that start with a family member's name ("Sam finished the dishes",
+        "Mom has a doctor appointment on Saturday at 2") come last and only use real
+        names from the People list, so a name never catches sentences meant for something else."""
+        order: list[tuple[str, Any]] = []
+        alts = "|".join(n for n in names if re.fullmatch(r"[a-z][a-z' -]*", n))
+        for key, sentences in SENTENCES:
+            # With a People list, "{person}" only matches real names (and their other names),
+            # so "did Sam drink water" can't be read as a person called "Sam drink".
+            order += [(s.replace("{person}", f"({alts})") if alts else s, handlers[key]) for s in sentences]
+        if alts:
+            person = lambda h, s: _person(h, s, names)  # noqa: E731
+            order += [(f"({alts}) {{rest}}", person), (f"({alts})'s {{rest}}", person)]
+        by_template: dict[str, Any] = {}
+        for text, handler in order:
+            by_template.setdefault(text, handler)
+
+        async def callback(user_input, result):
+            template = getattr(getattr(result, "intent_sentence", None), "text", None)
+            handler = by_template.get(template)
+            if handler is None:
+                _LOGGER.debug("No handler for sentence template %s", template)
+                return None
             slots = {name: _clean(str(ent.value if isinstance(ent.value, str) else ent.text))
                      for name, ent in result.entities.items()}
+            slots["_text"] = _clean(user_input.text)
+            if "person" not in slots and template and "{person}" not in template:
+                low = slots["_text"].lower()
+                said = next((n for n in names if re.search(rf"\b{re.escape(n)}\b", low)), None)
+                if said and any("{person}" in s for k, ss in SENTENCES for s in ss
+                                if handlers[k] is handler):
+                    slots["person"] = said
             try:
                 return await handler(hass, slots)
             except Exception:  # noqa: BLE001 - always answer something
                 _LOGGER.exception("Voice command failed: %s", user_input.text)
                 return "Sorry, something went wrong."
 
-        unsubs.append(mgr.register_trigger(sentences=sentences, trigger_callback=callback))
+        for u in trigger_unsub:
+            u()
+        trigger_unsub.clear()
+        trigger_unsub.append(mgr.register_trigger(sentences=list(by_template), trigger_callback=callback))
+
+    build([])
+
+    async def refresh(*_args) -> None:
+        names = sorted({n.lower() for n in await _people_names(hass)} | set(ALIASES), key=len, reverse=True)
+        if names != current[0]:
+            current[0] = names
+            build(names)
+
+    from homeassistant.helpers.event import async_track_state_change_event
+    from homeassistant.helpers.start import async_at_started
+
+    unsubs.append(async_at_started(hass, refresh))
+    unsubs.append(async_track_state_change_event(hass, [FAMILY, CHOREOPS_HELPER], refresh))
+    unsubs.append(lambda: [u() for u in trigger_unsub])
     return unsubs
 
 
@@ -205,7 +345,14 @@ def _parse_when(text: str, now: datetime) -> tuple[str, date | None, time | None
         day = today + timedelta(days=1)
     elif cut(r"\b(?:for )?(?:today|tonight|this (?:morning|afternoon|evening))\b"):
         day = today
-    elif cut(r"\b(?:for |during )?(?:this|the) week(?:end)?\b"):
+    elif m := cut(r"\b(?:for |during |on )?(this|the|next) weekend\b"):
+        sat = today + timedelta(days=(5 - today.weekday()) % 7)
+        if today.weekday() == 6:  # Sunday: "this weekend" is today
+            sat = today - timedelta(days=1)
+        if m.group(1) == "next":
+            sat += timedelta(days=7)
+        day, span = max(sat, today), (sat + timedelta(days=2) - max(sat, today)).days
+    elif cut(r"\b(?:for |during )?(?:this|the) week\b"):
         day, span = today, 7
     elif cut(r"\bnext week\b"):
         day, span = today + timedelta(days=7 - today.weekday()), 7
@@ -284,7 +431,7 @@ def _join(items: list[str]) -> str:
 # ---------------------------------------------------------------- calendar
 async def _calendar_list(hass: HomeAssistant, slots: dict) -> str:
     now = dt_util.now()
-    _, day, _, span = _parse_when(slots.get("when", "today") or "today", now)
+    _, day, _, span = _parse_when(slots.get("when") or slots.get("_text") or "today", now)
     day = day or now.date()
     start = dt_util.start_of_local_day(day)
     end = start + timedelta(days=span)
@@ -304,7 +451,10 @@ async def _calendar_list(hass: HomeAssistant, slots: dict) -> str:
             when = dt_util.start_of_local_day(date.fromisoformat(s)) if all_day else dt_util.as_local(dt_util.parse_datetime(s))
             events.append((when, all_day, ev.get("summary", "an event")))
     events.sort(key=lambda e: (e[0], not e[1]))
-    label = _say_day(day, now.date()) if span == 1 else ("this week" if day == now.date() else "next week")
+    said_text = (slots.get("when") or slots.get("_text") or "").lower()
+    label = (_say_day(day, now.date()) if span == 1 else
+             ("next weekend" if "next weekend" in said_text else "this weekend") if "weekend" in said_text else
+             ("this week" if day == now.date() else "next week"))
     if not events:
         return f"Nothing on the calendar {label}."
     parts = []
@@ -317,12 +467,57 @@ async def _calendar_list(hass: HomeAssistant, slots: dict) -> str:
     return f"{label.capitalize()}: {_join(parts)}{more}."
 
 
+REPEAT_RE = re.compile(r"\b(?:every|each)\s+(day|weekday|(?:mon|tues|wednes|thurs|fri|satur|sun)day)s?\b", re.I)
+
+
 async def _calendar_add(hass: HomeAssistant, slots: dict) -> str:
+    if slots.get("when"):
+        text = f"{slots.get('details', '')} {slots['when']}"
+    else:  # the day and time are somewhere in the sentence itself
+        text = re.sub(r"^(?:add|put|schedule|book|plan|set up|make|remind (?:me|us)(?: to| about)?)\s+", "",
+                      slots.get("_text", ""), flags=re.I)
+        text = re.sub(r"\s+(?:to|on|in) (?:the )?(?:family )?calendar\b", "", text, flags=re.I)
+    rrule = None
+    rep = REPEAT_RE.search(text)
+    if rep:
+        word = rep.group(1).lower()
+        if word == "day":
+            rrule, text = "FREQ=DAILY", REPEAT_RE.sub("today", text, count=1)
+        elif word == "weekday":
+            rrule, text = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", REPEAT_RE.sub("today", text, count=1)
+        else:
+            rrule, text = f"FREQ=WEEKLY;BYDAY={word[:2].upper()}", REPEAT_RE.sub(word, text, count=1)
+    summary, day, at, _ = _parse_when(text, dt_util.now())
+    if not (day or at) and _text_starts(slots, "schedule", "book", "plan", "set up"):
+        return "When is it?"
+    # "a playdate for Alex" -> "Alex's playdate"
+    owner = None
+    m = re.search(r"\s+(?:for|with)\s+([a-z][a-z']*)$", summary, re.I)
+    if m:
+        owner = (await _people(hass)).get(m.group(1).lower())
+        if owner:
+            summary = summary[:m.start()]
+    return await _add_event(hass, summary, day, at, owner=owner, explicit_day=bool(slots.get("when") or day),
+                            rrule=rrule)
+
+
+def _say_repeat(rrule: str, at: time | None) -> str:
+    days = rrule.partition("BYDAY=")[2]
+    names = {d[:2].upper(): d.title() for d in ("monday", "tuesday", "wednesday", "thursday", "friday",
+                                                  "saturday", "sunday")}
+    what = ("every day" if rrule == "FREQ=DAILY" else "every weekday" if "," in days
+            else f"every {names.get(days, 'week')}")
+    return f"{what} at {_say_time(at)}" if at else what
+
+
+async def _add_event(hass: HomeAssistant, summary: str, day: date | None, at: time | None,
+                     owner: str | None = None, explicit_day: bool = True, rrule: str | None = None) -> str:
     now = dt_util.now()
-    text = " ".join(x for x in (slots.get("details", ""), slots.get("when", "")) if x)
-    summary, day, at, _ = _parse_when(text, now)
+    summary = _tidy_summary(summary)
     if not summary:
         return "What should I call the event?"
+    if owner:
+        summary = f"{owner}'s {summary[0].lower() + summary[1:]}"
     summary = summary[0].upper() + summary[1:]
     _, target = await _calendars(hass)
     if not target:
@@ -330,16 +525,31 @@ async def _calendar_add(hass: HomeAssistant, slots: dict) -> str:
     day = day or now.date()
     if at:
         start = datetime.combine(day, at, tzinfo=dt_util.get_default_time_zone())
-        if not slots.get("when") and day == now.date() and start < now:
+        if not explicit_day and start < now:
             start += timedelta(days=1)
         data = {"start_date_time": start.isoformat(), "end_date_time": (start + timedelta(hours=1)).isoformat()}
         said = f"{_say_day(start.date(), now.date())} at {_say_time(at)}"
     else:
         data = {"start_date": day.isoformat(), "end_date": (day + timedelta(days=1)).isoformat()}
         said = _say_day(day, now.date())
+    if rrule:  # the create_event service can't repeat; the calendar entity itself can
+        ent = _calendar_entity(hass, target)
+        if ent is None:
+            return "I couldn't reach that calendar."
+        if at:
+            if start < now:  # today's time has passed: start with the next one
+                start += timedelta(days=7 if "BYDAY" in rrule and "," not in rrule else 1)
+                while "," in rrule and start.weekday() > 4:
+                    start += timedelta(days=1)
+            event = {"dtstart": start, "dtend": start + timedelta(hours=1)}
+        else:
+            event = {"dtstart": day, "dtend": day + timedelta(days=1)}
+        await ent.async_create_event(summary=summary, rrule=rrule, **event)
+        ent.async_write_ha_state()
+        return f"Added {summary}, {_say_repeat(rrule, at)}, starting {_say_day(event['dtstart'] if not at else start.date(), now.date())}."
     await hass.services.async_call("calendar", "create_event", {"entity_id": target, "summary": summary, **data},
                                    blocking=True)
-    return f"Added {summary} {said}."
+    return f"Added {summary}, {said}."
 
 
 # ---------------------------------------------------------------- chores
@@ -396,12 +606,18 @@ async def _chores_list(hass: HomeAssistant, slots: dict) -> str:
         return "Chores aren't set up yet."
     today = dt_util.now().date()
     who = slots.get("person")
+    if who:
+        who = (await _people(hass)).get(who.lower(), who)
     if who and who.lower() not in ("we", "us", "everyone", "everybody"):
         name = _match(who, list(people))
         if not name:
-            return f"I don't know anyone called {who}."
+            known = who in (await _people(hass)).values()
+            return f"{who} doesn't have chores yet." if known else f"I don't know anyone called {who}."
         left = [c["name"] for c in people[name] if c["state"] not in DONE_STATES and _due_today(c, today)]
-        return f"{name} has {_join(left)} left." if left else f"{name} is all done for today."
+        yes_no = _text_starts(slots, "has", "did", "is", "are")
+        if left:
+            return f"{'Not yet. ' if yes_no else ''}{name} has {_join(left)} left."
+        return f"{'Yes, ' if yes_no else ''}{name} is all done for today."
     parts = []
     for name, chores in people.items():
         left = [c["name"] for c in chores if c["state"] not in DONE_STATES and _due_today(c, today)]
@@ -412,7 +628,8 @@ async def _chores_list(hass: HomeAssistant, slots: dict) -> str:
 
 async def _chores_done(hass: HomeAssistant, slots: dict) -> str:
     people = _chore_people(hass)
-    name = _match(slots.get("person", ""), list(people))
+    said = slots.get("person", "")
+    name = _match((await _people(hass)).get(said.lower(), said), list(people))
     if not name:
         return f"I don't know anyone called {slots.get('person', '')}."
     chores = {c["name"]: c for c in people[name]}
@@ -482,3 +699,405 @@ async def _shopping_list(hass: HomeAssistant, slots: dict) -> str:
         return f"Nothing on {where}."
     more = f", and {len(names) - 10} more" if len(names) > 10 else ""
     return f"On {where}: {_join(names[:10])}{more}."
+
+
+# ---------------------------------------------------------------- free-form sentences
+def _text_starts(slots: dict, *words: str) -> bool:
+    return slots.get("_text", "").lower().startswith(words)
+
+
+def _tidy_summary(text: str) -> str:
+    words = [ABBREVIATIONS.get(w.lower(), w) for w in text.split()]
+    text = " ".join(words).strip(" ,.")
+    text = re.sub(r"^(?:(?:a|an|the|to)\s+)+", "", text, flags=re.I)
+    text = re.sub(r"\s+(?:on|at|for|to|from)$", "", text, flags=re.I)
+    return text.strip()
+
+
+async def _people(hass: HomeAssistant) -> dict[str, str]:
+    """Every word that names a person -> their name. People can have other names
+    ("Also: Mom") set on the People tab; "mom" and "dad" work as plain words otherwise."""
+    out = {k: v for k, v in ALIASES.items()}
+    for n in _chore_people(hass):
+        out[n.lower()] = n
+    if hass.states.get(FAMILY):
+        for item in await _todo_items(hass, FAMILY):
+            name = (item.get("summary") or "").strip()
+            if not name:
+                continue
+            out[name.lower()] = name
+            for alias in _field(item.get("description") or "", "Also").split(","):
+                if alias.strip():
+                    out[alias.strip().lower()] = name
+    return out
+
+
+async def _people_names(hass: HomeAssistant) -> list[str]:
+    return list(await _people(hass))
+
+
+async def _need(hass: HomeAssistant, slots: dict) -> str:
+    """'I need a family meeting tomorrow at 3' is an event; 'we need milk' is shopping."""
+    details = slots.get("details", "")
+    summary, day, at, _ = _parse_when(details, dt_util.now())
+    if day or at:
+        return await _add_event(hass, summary, day, at, explicit_day=bool(day))
+    if re.match(r"^(?:i|we) need\b", slots.get("_text", ""), re.I) and not re.match(r"^to\b", details, re.I):
+        item = re.sub(r"^(?:some|more|a|an)\s+", "", details)
+        m = re.match(r"^(.+?)\s+(?:from|at|for)\s+(.+)$", item, re.I)
+        if m:
+            _, stores_eid = await _shopping_entities(hass)
+            stores = [s.get("summary", "") for s in await _todo_items(hass, stores_eid)] if hass.states.get(stores_eid) else []
+            if _match(m.group(2), stores):
+                return await _shopping_add(hass, {"item": m.group(1), "store": m.group(2)})
+        return await _shopping_add(hass, {"item": item})
+    return "When is it?"
+
+
+def _lemma(word: str) -> str:
+    w = word.lower().strip(".,!?'")
+    if w in IRREGULAR:
+        return IRREGULAR[w]
+    if w.endswith("ied") and len(w) > 4:
+        return w[:-3] + "y"
+    if w.endswith("ed") and len(w) > 4:
+        return w[:-2] if w[-3] != w[-4] else w[:-3]
+    if w.endswith("s") and not w.endswith("ss") and len(w) > 3:
+        return w[:-1]
+    return w
+
+
+def _words(text: str) -> list[str]:
+    return [_lemma(w) for w in re.findall(r"[a-zA-Z']+", text) if w.lower() not in FILLER]
+
+
+def _similarity(said: str, name: str) -> float:
+    a, b = _words(said), _words(name)
+    if not a or not b:
+        return 0.0
+    overlap = len(set(a) & set(b)) / len(set(b))
+    ratio = difflib.SequenceMatcher(None, " ".join(a), " ".join(b)).ratio()
+    return max(overlap, ratio)
+
+
+async def _person(hass: HomeAssistant, slots: dict, names: list[str]) -> str:
+    text = slots.get("_text", "")
+    low = text.lower()
+    said_name = next((n for n in names if re.match(rf"^{re.escape(n)}(?:'s)?\b", low)), "")
+    rest = slots.get("rest", "")
+    display = (await _people(hass)).get(said_name) or said_name.title()
+
+    # An event: "Mom has a doctor appointment on Saturday at 2", "Sam needs to go to the dentist Friday"
+    summary, day, at, _ = _parse_when(rest, dt_util.now())
+    m = re.match(r"^(?:has got|has|have|got|is having|needs to go to|needs to|needs|is going to|"
+                 r"goes to|has to go to|has to)\s+(.*)$", summary, re.I)
+    if (day or at) and m:
+        owner = None if re.match(r"^(?:needs to|has to)\b", summary, re.I) and "go to" not in summary.lower() else display
+        what = m.group(1)
+        if owner is None:
+            what = f"{display}: {what}"
+        return await _add_event(hass, what, day, at, owner=owner, explicit_day=bool(day))
+
+    # Otherwise it's something they did: a chore or a habit.
+    did = re.sub(r"\b(?:today|tonight|this morning|this evening|just now|already|just)\b", "", rest, flags=re.I)
+    did = re.sub(r"^(?:has|have|is)\s+", "", did.strip(), flags=re.I).strip()
+    chores = {p.lower(): c for p, c in _chore_people(hass).items()}.get(display.lower(), [])
+    if re.sub(r"^(?:finished|did|completed|done with|is done with)\s+", "", did, flags=re.I).lower() in ALL_CHORES:
+        return await _finish_all_chores(hass, display, chores)
+
+    habits = [h for h in await _habits(hass) if h["who"].lower() == display.lower()]
+    candidates = [(_similarity(did, c["name"]), "chore", c) for c in chores] + \
+                 [(_similarity(did, h["name"]), "habit", h) for h in habits]
+    candidates.sort(key=lambda x: -x[0])
+    if not candidates or candidates[0][0] < 0.5:
+        if m:  # "Sam has a dentist appointment" with no day or time
+            return f"When is {display}'s {_tidy_summary(m.group(1))}?"
+        if not chores and not habits:
+            return f"I don't have chores or habits for {display}."
+        return f"I couldn't find that in {display}'s chores or habits."
+    _, kind, item = candidates[0]
+    if kind == "chore":
+        return await _press_chore(hass, display, item)
+    return await _log_habit(hass, display, item, did)
+
+
+async def _press_chore(hass: HomeAssistant, who: str, c: dict) -> str:
+    if c["state"] in DONE_STATES:
+        return f"{c['name']} is already done."
+    if not c["button"]:
+        return f"I can't mark {c['name']} done from here."
+    await hass.services.async_call("button", "press", {"entity_id": c["button"]}, blocking=True)
+    return f"Nice job, {who}. {c['name']} is done."
+
+
+async def _finish_all_chores(hass: HomeAssistant, who: str, chores: list[dict]) -> str:
+    today = dt_util.now().date()
+    left = [c for c in chores if c["state"] not in DONE_STATES and _due_today(c, today) and c["button"]]
+    if not left:
+        return f"{who} has no chores left today."
+    for c in left:
+        await hass.services.async_call("button", "press", {"entity_id": c["button"]}, blocking=True)
+    return f"Great job, {who}. Marked {_join([c['name'] for c in left])} done."
+
+
+# ---------------------------------------------------------------- habits (same format as the Habits tab)
+def _field(desc: str, key: str) -> str:
+    m = re.search(rf"^\s*{key}:\s*(.*?)\s*$", desc or "", re.I | re.M)
+    return m.group(1) if m else ""
+
+
+async def _habits(hass: HomeAssistant) -> list[dict]:
+    eid = HABITS
+    for card in _walk(await _dashboard(hass)):
+        if card.get("habits_entity"):
+            eid = card["habits_entity"]
+    if not hass.states.get(eid):
+        return []
+    today = dt_util.now().date().isoformat()
+    out = []
+    for item in await _todo_items(hass, eid):
+        d = item.get("description") or ""
+        count = int(_field(d, "Count") or 0) if _field(d, "Count").isdigit() else 0
+        slots_ = [s.strip() for s in _field(d, "Slots").split(",") if s.strip()] or ["Morning"]
+        done_date, _, prog = (_field(d, "Done") + "|").partition("|")
+        prog = prog.rstrip("|").strip() if done_date.strip() == today else ""
+        log = {}
+        for e in _field(d, "Log").split():
+            day_, _, frac = e.partition(":")
+            n, _, t = frac.partition("/")
+            if n.isdigit() and t.isdigit():
+                log[day_] = (int(n), int(t))
+        out.append({"entity": eid, "uid": item["uid"], "name": item.get("summary", ""), "who": _field(d, "Who"),
+                    "count": count, "slots": slots_, "prog": prog, "log": log})
+    return out
+
+
+async def _log_habit(hass: HomeAssistant, who: str, h: dict, said: str) -> str:
+    now = dt_util.now()
+    today = now.date().isoformat()
+    if h["count"]:
+        done = int(h["prog"]) if h["prog"].isdigit() else 0
+        m = re.search(r"\b(\d+|" + "|".join(SMALL_NUMBERS) + r")\b", said.lower())
+        add = (int(m.group(1)) if m.group(1).isdigit() else SMALL_NUMBERS[m.group(1)]) if m else 1
+        n = min(h["count"], done + max(add, 1))
+        progress, total = str(n), h["count"]
+        reply = f"{h['name']}: {n} of {h['count']} for {who} today."
+    else:
+        done = [s.strip() for s in h["prog"].split(",") if s.strip()]
+        part = "Morning" if now.hour < 12 else "Night" if now.hour >= 17 else None
+        todo = [s for s in h["slots"] if s not in done]
+        if not todo:
+            return f"{who} already did {h['name']} today."
+        slot = part if part in todo else todo[0]
+        done = [s for s in h["slots"] if s in done or s == slot]
+        progress, n, total = ", ".join(done), len(done), len(h["slots"])
+        when_said = {"Morning": "this morning", "Night": "tonight"}.get(slot, "today")
+        reply = f"Got it, {who} did {h['name']} {when_said if len(h['slots']) > 1 else 'today'}."
+    log = dict(h["log"])
+    log[today] = (n, total)
+    cutoff = (now.date() - timedelta(days=42)).isoformat()
+    lines = [f"Who: {h['who']}", f"Count: {h['count']}" if h["count"] else f"Slots: {', '.join(h['slots'])}",
+             f"Done: {today} | {progress}"]
+    entries = [f"{d}:{a}/{b}" for d, (a, b) in sorted(log.items()) if d >= cutoff and a > 0]
+    if entries:
+        lines.append("Log: " + " ".join(entries))
+    await hass.services.async_call("todo", "update_item",
+                                   {"entity_id": h["entity"], "item": h["uid"], "description": "\n".join(lines)},
+                                   blocking=True)
+    return reply
+
+
+# ---------------------------------------------------------------- more calendar
+def _calendar_entity(hass: HomeAssistant, eid: str):
+    comp = hass.data.get("calendar")
+    return comp.get_entity(eid) if comp else None
+
+
+async def _events(hass: HomeAssistant, start: datetime, end: datetime, writable_only: bool = False) -> list:
+    """[(calendar entity, CalendarEvent)] from the dashboard calendars, soonest first."""
+    shown, _ = await _calendars(hass)
+    out = []
+    for eid in shown:
+        if "choreops" in eid:
+            continue
+        ent = _calendar_entity(hass, eid)
+        if not ent:
+            continue
+        if writable_only and not (ent.supported_features or 0) & 2:
+            continue
+        try:
+            out += [(ent, ev) for ev in await ent.async_get_events(hass, start, end)]
+        except Exception:  # noqa: BLE001 - one broken calendar shouldn't stop the rest
+            _LOGGER.debug("Reading %s failed", eid, exc_info=True)
+    return sorted(out, key=lambda x: _ev_start(x[1]))
+
+
+def _ev_start(ev) -> datetime:
+    s = ev.start
+    return dt_util.start_of_local_day(s) if not isinstance(s, datetime) else dt_util.as_local(s)
+
+
+def _say_event_time(ev, today: date) -> str:
+    start = _ev_start(ev)
+    if not isinstance(ev.start, datetime):
+        return _say_day(start.date(), today)
+    return f"{_say_day(start.date(), today)} at {_say_time(start.time())}"
+
+
+async def _find_event(hass: HomeAssistant, said: str, writable_only: bool = False):
+    now = dt_util.now()
+    said = _tidy_summary(re.sub(r"\b(?:appt|appointment)s?\b", "appointment", said, flags=re.I))
+    best, best_score = None, 0.0
+    for ent, ev in await _events(hass, now - timedelta(hours=2), now + timedelta(days=90), writable_only):
+        score = _similarity(said, ev.summary or "")
+        if score > best_score + 0.01:
+            best, best_score = (ent, ev), score
+    return best if best_score >= 0.6 else None
+
+
+async def _calendar_when(hass: HomeAssistant, slots: dict) -> str:
+    said = re.sub(r"\b(?:on the calendar|next|coming up)\b", "", slots.get("details", ""), flags=re.I).strip()
+    found = await _find_event(hass, said)
+    if not found:
+        return f"I couldn't find {said} on the calendar in the next three months."
+    return f"{found[1].summary} is {_say_event_time(found[1], dt_util.now().date())}."
+
+
+async def _calendar_cancel(hass: HomeAssistant, slots: dict) -> str:
+    found = await _find_event(hass, slots.get("details", ""), writable_only=True)
+    if not found:
+        return f"I couldn't find {slots.get('details', 'that')} on a calendar I can change."
+    ent, ev = found
+    when = _say_event_time(ev, dt_util.now().date())
+    await ent.async_delete_event(ev.uid, recurrence_id=ev.recurrence_id)
+    return f"Cancelled {ev.summary}, {when}."
+
+
+async def _calendar_move(hass: HomeAssistant, slots: dict) -> str:
+    found = await _find_event(hass, slots.get("details", ""), writable_only=True)
+    if not found:
+        return f"I couldn't find {slots.get('details', 'that')} on a calendar I can change."
+    ent, ev = found
+    if not (ent.supported_features or 0) & 4:
+        return f"That calendar doesn't let me move events. Cancel it and add it again instead."
+    text = re.sub(r"^.*?\bto\b", "", slots.get("_text", ""), count=1, flags=re.I)
+    _, day, at, _ = _parse_when(text, dt_util.now())
+    if not (day or at):
+        return "When should I move it to?"
+    old = _ev_start(ev)
+    tz = dt_util.get_default_time_zone()
+    if isinstance(ev.start, datetime):
+        length = ev.end - ev.start
+        start = datetime.combine(day or old.date(), at or old.time(), tzinfo=tz)
+        new = {"dtstart": start, "dtend": start + length}
+    elif at:
+        start = datetime.combine(day or old.date(), at, tzinfo=tz)
+        new = {"dtstart": start, "dtend": start + timedelta(hours=1)}
+    else:
+        length = ev.end - ev.start
+        new = {"dtstart": day, "dtend": day + length}
+    new["summary"] = ev.summary
+    await ent.async_update_event(ev.uid, new, recurrence_id=ev.recurrence_id)
+    s = new["dtstart"]
+    today = dt_util.now().date()
+    said = f"{_say_day(s.date(), today)} at {_say_time(s.time())}" if isinstance(s, datetime) else _say_day(s, today)
+    return f"Moved {ev.summary} to {said}."
+
+
+async def _person_schedule(hass: HomeAssistant, slots: dict) -> str:
+    people = await _people(hass)
+    said = slots.get("person", "")
+    who = people.get(said.lower(), said.title())
+    aliases = {k for k, v in people.items() if v == who} | {who.lower()}
+    now = dt_util.now()
+    _, day, _, span = _parse_when(slots.get("_text", ""), now)
+    day = day or now.date()
+    start = dt_util.start_of_local_day(day)
+    events = [ev for _, ev in await _events(hass, start, start + timedelta(days=span))
+              if any(re.search(rf"\b{re.escape(a)}\b", (ev.summary or "").lower()) for a in aliases)]
+    label = _say_day(day, now.date()) if span == 1 else "this week"
+    if not events:
+        return f"Nothing on the calendar for {who} {label}."
+    parts = [f"{ev.summary} {_say_event_time(ev, now.date())}" for ev in events[:6]]
+    return f"{who}: {_join(parts)}."
+
+
+# ---------------------------------------------------------------- habits and "did they"
+async def _habits_list(hass: HomeAssistant, slots: dict) -> str:
+    people = await _people(hass)
+    said = slots.get("person")
+    who = people.get(said.lower(), said) if said else None
+    habits = await _habits(hass)
+    if who:
+        habits = [h for h in habits if h["who"].lower() == who.lower()]
+        if not habits:
+            return f"{who} doesn't have any habits yet."
+    left = {}
+    for h in habits:
+        if not _habit_done(h):
+            left.setdefault(h["who"], []).append(h["name"])
+    if not left:
+        return f"{who} has done all their habits today." if who else "Everyone has done their habits today."
+    if who:
+        return f"{who} still has {_join(left.get(who, []) or sum(left.values(), []))}."
+    return "Still to do. " + ". ".join(f"{p}: {_join(n)}" for p, n in left.items()) + "."
+
+
+def _habit_done(h: dict) -> bool:
+    if h["count"]:
+        return h["prog"].isdigit() and int(h["prog"]) >= h["count"]
+    done = {s.strip() for s in h["prog"].split(",") if s.strip()}
+    return all(s in done for s in h["slots"])
+
+
+async def _did(hass: HomeAssistant, slots: dict) -> str:
+    people = await _people(hass)
+    said = slots.get("person", "")
+    who = people.get(said.lower(), said.title())
+    activity = slots.get("activity", "")
+    chores = {p.lower(): c for p, c in _chore_people(hass).items()}.get(who.lower(), [])
+    if re.sub(r"^(?:do|finish|done|finished)\s+", "", activity, flags=re.I).lower() in ALL_CHORES:
+        today = dt_util.now().date()
+        left = [c["name"] for c in chores if c["state"] not in DONE_STATES and _due_today(c, today)]
+        return f"Not yet. {who} still has {_join(left)}." if left else f"Yes, {who} is done with chores today."
+    habits = [h for h in await _habits(hass) if h["who"].lower() == who.lower()]
+    cands = [(_similarity(activity, c["name"]), "chore", c) for c in chores] + \
+            [(_similarity(activity, h["name"]), "habit", h) for h in habits]
+    cands.sort(key=lambda x: -x[0])
+    if not cands or cands[0][0] < 0.5:
+        return f"I don't see that in {who}'s chores or habits."
+    _, kind, item = cands[0]
+    if kind == "chore":
+        return f"Yes, {who} did {item['name']}." if item["state"] in DONE_STATES else f"Not yet, {item['name']} is still to do."
+    if item["count"]:
+        n = int(item["prog"]) if item["prog"].isdigit() else 0
+        return f"{who} is at {n} of {item['count']} for {item['name']} today."
+    done = [s for s in item["prog"].split(",") if s.strip()]
+    if _habit_done(item):
+        return f"Yes, {who} did {item['name']} today."
+    return f"{who} did {item['name']} this {done[0].strip().lower()}, not yet tonight." if done else f"Not yet, {who} hasn't done {item['name']} today."
+
+
+# ---------------------------------------------------------------- shopping: check off and clear
+async def _shopping_done(hass: HomeAssistant, slots: dict) -> str:
+    items_eid, _ = await _shopping_entities(hass)
+    if not hass.states.get(items_eid):
+        return "The shopping list isn't set up yet."
+    said = re.sub(r"^(?:the|some|a|an|all the)\s+", "", slots.get("item", ""), flags=re.I)
+    items = await _todo_items(hass, items_eid, "needs_action")
+    name = _match(said, [i.get("summary", "") for i in items], cutoff=0.6)
+    if not name:
+        return f"{said[:1].upper() + said[1:]} isn't on the shopping list."
+    uid = next(i["uid"] for i in items if i.get("summary") == name)
+    await hass.services.async_call("todo", "update_item", {"entity_id": items_eid, "item": uid, "status": "completed"},
+                                   blocking=True)
+    return f"Checked off {name}."
+
+
+async def _shopping_clear(hass: HomeAssistant, slots: dict) -> str:
+    items_eid, _ = await _shopping_entities(hass)
+    done = await _todo_items(hass, items_eid, "completed") if hass.states.get(items_eid) else []
+    if not done:
+        return "There's nothing checked off to clear."
+    await hass.services.async_call("todo", "remove_completed_items", {"entity_id": items_eid}, blocking=True)
+    return f"Cleared {len(done)} checked-off item{'s' if len(done) != 1 else ''}. Things still to buy stay on the list."

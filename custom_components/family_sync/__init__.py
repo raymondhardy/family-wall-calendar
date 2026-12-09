@@ -264,7 +264,9 @@ async def _sync(hass: HomeAssistant) -> None:
                 existing[name.lower()] = name
                 _LOGGER.info("Added %s to ChoreOps", name)
             color = RE_COLOR.search(desc)
-            new_desc = "\n".join(x for x in [f"Color: {color.group(1)}" if color else None, "ChoreOps: yes"] if x)
+            also = re.search(r"^\s*also:\s*(.+?)\s*$", desc, re.I | re.M)
+            new_desc = "\n".join(x for x in [f"Color: {color.group(1)}" if color else None, "ChoreOps: yes",
+                                              f"Also: {also.group(1)}" if also else None] if x)
             await hass.services.async_call(
                 "todo", "update_item", {"entity_id": FAMILY, "item": it["uid"], "description": new_desc}, blocking=True
             )

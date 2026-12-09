@@ -107,11 +107,16 @@ Things to say:
 
 | | |
 |---|---|
-| Calendar | "What's on the calendar today / tomorrow / this week / on Friday?" · "Add dentist to the calendar on Friday at 3 PM" · "Put soccer practice tomorrow at 5:30 on the calendar" |
-| Chores | "What chores are left?" · "What chores does Sam have?" · "Sam finished the dishes" · "Mark trash done for Sam" |
-| Shopping | "Add milk to the shopping list" · "Add bread to the Costco shopping list" · "We need paper towels" · "What do we need from Costco?" |
+| Ask about the calendar | "What's the family schedule for Thursday?" · "Is there anything on Saturday?" · "What are we doing this weekend?" · "What does Sam have tomorrow?" · "When is the dentist appointment?" |
+| Add to the calendar | "Mom has a doctor appointment Saturday at 2 PM" · "I need a family meeting tomorrow at 3" · "Schedule a playdate for Alex on Sunday at 2" · "Put piano lessons on the calendar every Tuesday at 4" · "Remind us about the school play on the 18th at 6 PM" |
+| Change the calendar | "Move the family meeting to Friday at 6" · "Cancel the haircut" |
+| Chores | "Sam finished the dishes" · "Sam did all his chores" · "Has Sam done his chores?" · "Who still has chores?" · "Mark trash done for Sam" |
+| Habits | "Sam drank water" · "Sam drank 2 glasses of water" · "Alex brushed her teeth" · "Did Sam read today?" · "What habits are left?" |
+| Shopping | "We need milk" · "We're out of coffee" · "Put paper towels on the Costco shopping list" · "We got the eggs" · "Clear the shopping list" · "What do we need from Costco?" |
 
-These work from any Home Assistant voice device or the Assist button in the app too, along with Home Assistant's own commands ("turn off the kitchen lights", "set a timer for 10 minutes"). New events go to the first calendar on the dashboard that can take them. A time with no AM or PM before 8 counts as afternoon or evening.
+Say people's names as they are on the People tab. To use "Mom", "Dad", "Grandma" or a nickname, tap **Edit** on the People tab and fill in **Also called** for that person. It's stored in Home Assistant with their color.
+
+These work from any Home Assistant voice device or the Assist button in the app too, along with Home Assistant's own commands ("turn off the kitchen lights", "set a timer for 10 minutes"). New events go to the first calendar on the dashboard that can take them. A time with no AM or PM before 8 counts as afternoon or evening. "Clear the shopping list" only removes items already checked off.
 
 ## Part 3: Remote view (optional)
 

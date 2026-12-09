@@ -13,6 +13,12 @@ export const colorOf = (desc) => {
   return m ? m[1].toUpperCase() : null;
 };
 
+// "Also: Mom, Mommy": other names voice commands accept for this person
+export const alsoOf = (desc) => {
+  const m = String(desc || "").match(/^\s*also:\s*(.*?)\s*$/im);
+  return m ? m[1] : "";
+};
+
 export const hashColor = (name, palette = PERSON_FALLBACK) => {
   let h = 0;
   for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -25,8 +31,9 @@ export const choreopsState = (desc) => {
   return m ? m[1].toLowerCase() : null;
 };
 
-export const describePerson = ({ color, choreops }) =>
-  [color ? `Color: ${color}` : null, choreops ? `ChoreOps: ${choreops}` : null].filter(Boolean).join("\n");
+export const describePerson = ({ color, choreops, also }) =>
+  [color ? `Color: ${color}` : null, choreops ? `ChoreOps: ${choreops}` : null, also ? `Also: ${also}` : null]
+    .filter(Boolean).join("\n");
 
 /* ---------- ChoreOps sync (admin only: ChoreOps people can only be managed via its settings) ---------- */
 const CHOREOPS_HELPER = "sensor.system_choreops_dashboard_helper";
@@ -84,7 +91,7 @@ export async function syncChoreOps(hass, entity = "todo.family") {
       if (choreopsState(it.description) === "pending") {
         if (!has) await choreopsAdd(hass, name);
         await hass.callService("todo", "update_item",
-          { item: it.uid, description: describePerson({ color: colorOf(it.description), choreops: "yes" }) }, { entity_id: entity });
+          { item: it.uid, description: describePerson({ color: colorOf(it.description), choreops: "yes", also: alsoOf(it.description) }) }, { entity_id: entity });
       } else {
         if (has) await choreopsRemove(hass, name);
         await hass.callService("todo", "remove_item", { item: [it.uid] }, { entity_id: entity });
@@ -164,6 +171,7 @@ export class FamilyPeople {
         uid: i.uid, name: i.summary.trim(), description: i.description || "",
         color: colorOf(i.description) || hashColor(i.summary.trim()),
         choreops: choreopsState(i.description),
+        also: alsoOf(i.description),
       }));
   }
   names() { return this.list.map((p) => p.name); }
