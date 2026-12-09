@@ -1,0 +1,57 @@
+# Local voice control for the wall display: wake word + microphone + speaker
+# (Linux Voice Assistant), speech to text (Whisper) and text to speech (Piper).
+# install.sh writes .env next to this file and runs: docker compose up -d
+# Home Assistant finds all three by itself: Settings > Devices & services > Add.
+name: wallcalendar-voice
+
+services:
+  satellite:
+    image: ghcr.io/ohf-voice/linux-voice-assistant:${LVA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    network_mode: host
+    user: "${LVA_USER_ID}:${LVA_USER_GROUP}"
+    group_add: [audio]
+    cap_add: [SYS_NICE]
+    env_file: .env
+    environment:
+      - LVA_COMPOSE_VERSION=2
+      - XDG_RUNTIME_DIR=/run/user/${LVA_USER_ID}
+      - PULSE_SERVER=/run/user/${LVA_USER_ID}/pulse/native
+      - PULSE_COOKIE=/run/user/${LVA_USER_ID}/pulse/cookie
+    volumes:
+      - wakeword_downloaded:/app/wakewords/downloaded
+      - ./wakewords:/app/wakewords/custom:ro
+      - configuration:/app/configuration
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
+      - /run/user/${LVA_USER_ID}:/run/user/${LVA_USER_ID}
+    depends_on: [fix-permissions]
+
+  fix-permissions:
+    image: ghcr.io/ohf-voice/linux-voice-assistant:${LVA_IMAGE_TAG:-latest}
+    entrypoint: []
+    command: chown -R ${LVA_USER_ID}:${LVA_USER_GROUP} /app/wakewords/downloaded /app/configuration
+    volumes:
+      - wakeword_downloaded:/app/wakewords/downloaded
+      - configuration:/app/configuration
+    restart: "no"
+
+  whisper:
+    image: rhasspy/wyoming-whisper
+    restart: unless-stopped
+    ports: ["10300:10300"]
+    volumes: [whisper:/data]
+    command: [--language, en, --zeroconf, "${CLIENT_NAME} speech to text"]
+
+  piper:
+    image: rhasspy/wyoming-piper
+    restart: unless-stopped
+    ports: ["10200:10200"]
+    volumes: [piper:/data]
+    command: [--voice, en_US-lessac-medium, --zeroconf, "${CLIENT_NAME} voice"]
+
+volumes:
+  wakeword_downloaded:
+  configuration:
+  whisper:
+  piper:

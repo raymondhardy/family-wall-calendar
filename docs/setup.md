@@ -53,7 +53,7 @@ The name matters: it turns on the kiosk features (screensaver, hidden sidebar, n
 
 | When | What |
 |---|---|
-| Adding the integration | The dashboard cards, the theme, weather sensors, and a sync that creates ChoreOps chore lanes for your family. In the US, also weather alert and tropical storm sensors. |
+| Adding the integration | The dashboard cards, the theme, weather sensors, and a sync that creates ChoreOps chore lanes for your family. In the US, also weather alert and tropical storm sensors. Voice commands for the calendar, chores and shopping list are added to Home Assistant's built-in voice assistant. |
 | Pressing **Set up** | Five Local to-do lists (Family, Habits, Shopping, Stores, Radio) and a dashboard at `/family-calendar` |
 
 It doesn't change `configuration.yaml` or your other dashboards. Removing the integration leaves the lists and the dashboard in place, and you can delete those yourself.
@@ -96,6 +96,22 @@ For word suggestions on the on-screen keyboard, add **Typing Booster** as an inp
 The last one means that logging out sends you straight back into the kiosk. To do maintenance as another user, first run `sudo systemctl stop kiosk-session-watchdog.timer`.
 
 Your original login and Firefox policy files are kept next to the new ones, ending in `.before-wallcalendar`.
+
+### Voice control (optional)
+
+Answer **yes** to the voice question in the installer. The wall display then listens for "Hey wall calendar" with its own microphone, works out what you said and answers through its speaker. All of it runs on the wall display PC, in Docker, and nothing leaves your network. Speech recognition needs about 4 GB of disk and a recent Intel or AMD processor. An Intel N95 answers in well under a second.
+
+When it finishes, open **Settings > Devices & services** in Home Assistant and add the three **Wall calendar** devices it found (the microphone, speech to text and voice). Then open **Settings > Voice assistants**, pick your assistant and set **Speech-to-text** to the wall display's and **Text-to-speech** to Piper.
+
+Things to say:
+
+| | |
+|---|---|
+| Calendar | "What's on the calendar today / tomorrow / this week / on Friday?" · "Add dentist to the calendar on Friday at 3 PM" · "Put soccer practice tomorrow at 5:30 on the calendar" |
+| Chores | "What chores are left?" · "What chores does Sam have?" · "Sam finished the dishes" · "Mark trash done for Sam" |
+| Shopping | "Add milk to the shopping list" · "Add bread to the Costco shopping list" · "We need paper towels" · "What do we need from Costco?" |
+
+These work from any Home Assistant voice device or the Assist button in the app too, along with Home Assistant's own commands ("turn off the kitchen lights", "set a timer for 10 minutes"). New events go to the first calendar on the dashboard that can take them. A time with no AM or PM before 8 counts as afternoon or evening.
 
 ## Part 3: Remote view (optional)
 

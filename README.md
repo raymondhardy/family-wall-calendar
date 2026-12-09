@@ -25,6 +25,8 @@ It is built for a kiosk: big touch targets, little scrolling, and nothing a chil
 | Media | Internet radio on the wall display or other speakers |
 | People | Add or remove family members and pick their colors |
 
+**Voice:** ask Home Assistant's own voice assistant "what's on the calendar tomorrow?", "add dentist to the calendar on Friday at 3 PM", "what chores does Sam have?", "Sam finished the dishes" or "add milk to the Costco shopping list". It all runs locally, with no AI model. The wall display can listen for "Hey wall calendar" (see [setup](docs/setup.md#voice-control-optional)).
+
 | | |
 |---|---|
 | ![Chores](docs/screenshots/chores.png) | ![Habits](docs/screenshots/habits.png) |

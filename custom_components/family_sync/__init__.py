@@ -28,6 +28,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 from homeassistant.util.yaml import load_yaml
 
+from . import voice
 from .const import CONF_WEATHER, DOMAIN
 
 PLATFORMS = [Platform.SENSOR]
@@ -78,6 +79,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(async_track_time_interval(hass, sync, timedelta(minutes=15)))
     entry.async_on_unload(async_track_state_change_event(hass, [FAMILY], sync))
     entry.async_on_unload(async_at_started(hass, sync))
+    for unsub in voice.register(hass):
+        entry.async_on_unload(unsub)
 
     if URL_PATH not in hass.data[LOVELACE_DATA].dashboards:
         persistent_notification.async_create(

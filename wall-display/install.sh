@@ -34,6 +34,10 @@ while :; do
   echo "Enter only the name or IP, such as homeassistant.local"
 done
 
+def="$(old VOICE)"; def="${def:-no}"
+read -rp "Voice control with the wake word \"Hey wall calendar\" (needs a microphone)? [yes/no, Enter = $def]: " VOICE
+VOICE="${VOICE:-$def}"; [[ $VOICE == [yY]* ]] && VOICE=yes || VOICE=no
+
 keep=""; [ ! -s "$CONF/pin" ] || keep=" (Enter keeps the current one)"
 while :; do
   read -rsp "PIN to exit the kiosk, 4 to 8 digits$keep: " PIN; echo
@@ -50,12 +54,13 @@ read -rp "Continue? [y/N] " ok
 # ---- Packages ----
 pkgs=(epiphany-browser ibus-typing-booster)
 [ -z "$MA_HOST" ] || pkgs+=(squeezelite-pulseaudio)
+[ "$VOICE" = no ] || docker compose version >/dev/null 2>&1 || pkgs+=(docker.io docker-compose-v2)
 sudo apt-get update
 sudo apt-get install -y "${pkgs[@]}"
 
 # ---- Settings ----
 mkdir -p "$CONF" ~/.local/bin ~/.config/systemd/user ~/.config/autostart ~/.local/share/applications
-printf 'HA_URL=%s\nMUSIC_ASSISTANT_HOST=%s\n' "$HA_URL" "$MA_HOST" > "$CONF/config.env"
+printf 'HA_URL=%s\nMUSIC_ASSISTANT_HOST=%s\nVOICE=%s\n' "$HA_URL" "$MA_HOST" "$VOICE" > "$CONF/config.env"
 if [ -n "$PIN" ]; then
   (umask 077; printf '%s' "$PIN" > "$CONF/pin")
   chmod 600 "$CONF/pin"
@@ -77,6 +82,27 @@ if [ -n "$MA_HOST" ]; then
   systemctl --user restart squeezelite
 elif [ -f ~/.config/systemd/user/squeezelite.service ]; then
   systemctl --user disable --now squeezelite
+fi
+
+# ---- Voice control (runs in Docker; Home Assistant discovers it) ----
+voice="$CONF/voice"
+if [ "$VOICE" = yes ]; then
+  mkdir -p "$voice"
+  cp voice/compose.yml "$voice/"
+  rm -rf "$voice/wakewords"; cp -r voice/wakewords "$voice/"
+  wake=okay_nabu; [ ! -f voice/wakewords/openwakeword/hey_wall_calendar.tflite ] || wake=hey_wall_calendar
+  cat > "$voice/.env" <<ENV
+LVA_USER_ID=$(id -u)
+LVA_USER_GROUP=$(id -g)
+CLIENT_NAME="Wall calendar"
+WAKE_MODEL="$wake"
+LISTEN_DURING_WAKE_SOUND="1"
+ENABLE_SENDSPIN_BRIDGE="0"
+ENV
+  sudo docker compose --project-directory "$voice" pull -q
+  sudo docker compose --project-directory "$voice" up -d --remove-orphans
+elif [ -f "$voice/compose.yml" ]; then
+  sudo docker compose --project-directory "$voice" down
 fi
 
 # ---- Firefox: no first-run pages, pop-ups or password prompts ----
@@ -123,3 +149,4 @@ sudo systemctl enable kiosk-session-watchdog.timer
 
 echo
 echo "Done. Restart this PC, then sign in to Home Assistant once as the 'Wall calendar' user."
+[ "$VOICE" = no ] || echo "Voice: in Home Assistant open Settings > Devices & services and add the 'Wall calendar' devices it found."
