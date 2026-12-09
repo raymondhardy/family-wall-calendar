@@ -506,8 +506,8 @@ function showVoicePanel(sat) {
       + "background:rgba(0,0,0,.55);font-family:Roboto,'Noto Sans',sans-serif;";
     voicePanel.innerHTML = `<div class="box" style="width:min(900px,92vw);max-height:88vh;display:flex;flex-direction:column;gap:12px;
       background:#fff;color:#111827;border-radius:28px;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.4);">
-      <div class="state" style="display:flex;align-items:center;gap:14px;font:600 2rem Roboto,'Noto Sans',sans-serif;">
-        <span class="dot" style="width:22px;height:22px;border-radius:50%;background:#4F46E5;flex:none;"></span><span class="label"></span>
+      <div class="state" style="display:flex;align-items:center;gap:14px;font:700 2.8rem Roboto,'Noto Sans',sans-serif;">
+        <span class="dot" style="width:30px;height:30px;border-radius:50%;background:#4F46E5;flex:none;"></span><span class="label"></span>
       </div><div class="chat"></div></div>`;
     // a tap anywhere closes it and never presses what's underneath
     const swallow = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
@@ -537,7 +537,15 @@ function showVoicePanel(sat) {
   voicePanel.querySelector(".state").style.display = label ? "flex" : "none";
   voicePanel.querySelector(".dot").style.background = sat.state === "listening" ? "#DC2626" : "#4F46E5";
 }
+// The chat card is loaded by dashboards that list it as a resource; load it here too in case.
+let chatCardTried = false;
+function loadChatCard() {
+  if (chatCardTried || customElements.get("assist-chat-display-card")) return;
+  chatCardTried = true;
+  import("/assist_chat_display/assist-chat-display-card.js").catch(() => {});
+}
 function voiceTick() {
+  loadChatCard();
   const sat = voiceSatellite();
   if (!sat) return;
   const active = sat.state in VOICE_LABELS;
