@@ -98,6 +98,7 @@ CLIENT_NAME="Wall calendar"
 WAKE_MODEL="$wake"
 LISTEN_DURING_WAKE_SOUND="1"
 ENABLE_SENDSPIN_BRIDGE="0"
+ENABLE_ENCRYPTION="1"
 ENV
   sudo docker compose --project-directory "$voice" pull -q
   sudo docker compose --project-directory "$voice" up -d --remove-orphans
@@ -149,4 +150,9 @@ sudo systemctl enable kiosk-session-watchdog.timer
 
 echo
 echo "Done. Restart this PC, then sign in to Home Assistant once as the 'Wall calendar' user."
-[ "$VOICE" = no ] || echo "Voice: in Home Assistant open Settings > Devices & services and add the 'Wall calendar' devices it found."
+if [ "$VOICE" = yes ]; then
+  sleep 5
+  echo "Voice: in Home Assistant open Settings > Devices & services and add the 'Wall calendar' devices it found."
+  echo "When it asks for the microphone's encryption key, enter:"
+  sudo docker compose --project-directory "$voice" exec -T satellite cat /app/configuration/encryption.key; echo
+fi

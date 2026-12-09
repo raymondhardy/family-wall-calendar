@@ -288,8 +288,6 @@ async def _calendar_list(hass: HomeAssistant, slots: dict) -> str:
     day = day or now.date()
     start = dt_util.start_of_local_day(day)
     end = start + timedelta(days=span)
-    if day == now.date():
-        start = now if span == 1 else start
     shown, _ = await _calendars(hass)
     shown = [e for e in shown if "choreops" not in e]
     if not shown:
