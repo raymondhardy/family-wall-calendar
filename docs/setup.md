@@ -114,6 +114,8 @@ Things to say:
 | Habits | "Sam drank water" · "Sam drank 2 glasses of water" · "Alex brushed her teeth" · "Did Sam read today?" · "What habits are left?" |
 | Shopping | "We need milk" · "We're out of coffee" · "Put paper towels on the Costco shopping list" · "We got the eggs" · "Clear the shopping list" · "What do we need from Costco?" |
 
+While it listens and answers, the wall display shows a panel with what it's doing. To see what it heard and its answer as text too, add [Assist Chat Display](https://github.com/Thyraz/assist-chat-display) in **Settings > Marketplace** (**Add from link**). It's made by someone else; the panel picks it up by itself. Many monitors only play sound while the screen is on, so the installer also wakes the screen whenever the voice assistant speaks.
+
 Say people's names as they are on the People tab. To use "Mom", "Dad", "Grandma" or a nickname, tap **Edit** on the People tab and fill in **Also called** for that person. It's stored in Home Assistant with their color.
 
 These work from any Home Assistant voice device or the Assist button in the app too, along with Home Assistant's own commands ("turn off the kitchen lights", "set a timer for 10 minutes"). New events go to the first calendar on the dashboard that can take them. A time with no AM or PM before 8 counts as afternoon or evening. "Clear the shopping list" only removes items already checked off.

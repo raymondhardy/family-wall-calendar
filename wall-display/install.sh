@@ -102,8 +102,15 @@ ENABLE_ENCRYPTION="1"
 ENV
   sudo docker compose --project-directory "$voice" pull -q
   sudo docker compose --project-directory "$voice" up -d --remove-orphans
+  # many monitors only play sound while the screen is on: wake it when the assistant speaks
+  install -m 755 bin/voice-wake-screen.sh ~/.local/bin/
+  cp systemd/user/voice-wake-screen.service ~/.config/systemd/user/
+  systemctl --user daemon-reload
+  systemctl --user enable voice-wake-screen
+  systemctl --user restart voice-wake-screen
 elif [ -f "$voice/compose.yml" ]; then
   sudo docker compose --project-directory "$voice" down
+  systemctl --user disable --now voice-wake-screen 2>/dev/null || true
 fi
 
 # ---- Firefox: no first-run pages, pop-ups or password prompts ----

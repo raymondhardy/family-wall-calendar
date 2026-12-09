@@ -1,0 +1,8 @@
+[Unit]
+Description=Wall calendar: wake the screen when the voice assistant speaks
+[Service]
+ExecStart=%h/.local/bin/voice-wake-screen.sh
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=default.target

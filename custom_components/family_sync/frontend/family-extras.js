@@ -9,6 +9,8 @@
 //       calendar tab.
 //  3. After an update, shows an "Update ready" button in the top bar of open screens, and
 //     reloads them by itself once nobody is using them.
+//  4. On the wall display: a panel while its voice assistant listens and answers, with the
+//     conversation as text when the Assist Chat Display integration is installed.
 
 // (ChoreOps people are synced server-side by the family_sync integration.)
 
@@ -473,6 +475,84 @@ function watchVersion() {
 }
 if (MY_VERSION) watchVersion();
 
+/* ---------- 4. voice: show what the wall display heard and answered ---------- */
+// While the wall display's voice device is listening, thinking or answering, a panel shows
+// its state on top of everything (the screensaver too). If the Assist Chat Display
+// integration is installed, the panel also shows what was said and the answer as text.
+// It closes a few seconds after the answer, or when tapped.
+const VOICE_LABELS = { listening: "Listening…", processing: "Thinking…", responding: "Answering…" };
+const VOICE_LINGER_MS = 10 * 1000;
+let voicePanel = null;
+let voiceCard = null;
+let voiceHideTimer = null;
+let voiceDismissed = false; // tapped away: stay closed until this conversation ends
+
+function voiceSatellite() {
+  const all = Object.values(hass()?.states || {}).filter((s) => s.entity_id.startsWith("assist_satellite."));
+  return all.find((s) => String(s.attributes.friendly_name || "").toLowerCase().startsWith(KIOSK_USER.toLowerCase()))
+    || (all.length === 1 ? all[0] : null);
+}
+function closeVoicePanel() {
+  clearTimeout(voiceHideTimer);
+  voiceHideTimer = null;
+  voicePanel?.remove();
+  voicePanel = null;
+  voiceCard = null;
+}
+function showVoicePanel(sat) {
+  if (!voicePanel) {
+    voicePanel = document.createElement("div");
+    voicePanel.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;"
+      + "background:rgba(0,0,0,.55);font-family:Roboto,'Noto Sans',sans-serif;";
+    voicePanel.innerHTML = `<div class="box" style="width:min(900px,92vw);max-height:88vh;display:flex;flex-direction:column;gap:12px;
+      background:#fff;color:#111827;border-radius:28px;padding:24px 28px;box-shadow:0 20px 60px rgba(0,0,0,.4);">
+      <div class="state" style="display:flex;align-items:center;gap:14px;font:600 2rem Roboto,'Noto Sans',sans-serif;">
+        <span class="dot" style="width:22px;height:22px;border-radius:50%;background:#4F46E5;flex:none;"></span><span class="label"></span>
+      </div><div class="chat"></div></div>`;
+    // a tap anywhere closes it and never presses what's underneath
+    const swallow = (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    ["click", "pointerup", "touchend", "mouseup"].forEach((t) => voicePanel.addEventListener(t, swallow, true));
+    ["pointerdown", "touchstart", "mousedown"].forEach((t) => voicePanel.addEventListener(t, (e) => {
+      swallow(e);
+      const el = voicePanel;
+      voicePanel = null;
+      voiceCard = null;
+      voiceDismissed = true;
+      setTimeout(() => el?.remove(), 400);
+    }, true));
+    document.body.appendChild(voicePanel);
+    const Card = customElements.get("assist-chat-display-card");
+    if (Card) {
+      voiceCard = document.createElement("assist-chat-display-card");
+      try {
+        voiceCard.setConfig({ entity: sat.entity_id, max_messages: 4, message_max_age: 120, display_scale: 160,
+          height_mode: "custom", height: "min(60vh, 560px)", show_header: false });
+        voicePanel.querySelector(".chat").appendChild(voiceCard);
+      } catch { voiceCard = null; }
+    }
+  }
+  if (voiceCard) voiceCard.hass = hass();
+  const label = VOICE_LABELS[sat.state];
+  voicePanel.querySelector(".label").textContent = label || "";
+  voicePanel.querySelector(".state").style.display = label ? "flex" : "none";
+  voicePanel.querySelector(".dot").style.background = sat.state === "listening" ? "#DC2626" : "#4F46E5";
+}
+function voiceTick() {
+  const sat = voiceSatellite();
+  if (!sat) return;
+  const active = sat.state in VOICE_LABELS;
+  if (!active) voiceDismissed = false;
+  if (active && voiceDismissed) return;
+  if (active) {
+    clearTimeout(voiceHideTimer);
+    voiceHideTimer = null;
+    showVoicePanel(sat);
+  } else if (voicePanel) {
+    showVoicePanel(sat); // keep the answer on screen for a moment
+    if (!voiceHideTimer) voiceHideTimer = setTimeout(closeVoicePanel, VOICE_LINGER_MS);
+  }
+}
+
 /* ---------- start the wall display features ---------- */
 let kioskStarted = false;
 function kioskLoop() {
@@ -487,6 +567,7 @@ function kioskLoop() {
   ["pointerdown", "touchstart", "keydown", "wheel", "mousemove"].forEach((t) =>
     window.addEventListener(t, () => { if (!overlay) resetIdle(); }, { capture: true, passive: true }));
   resetIdle();
+  setInterval(voiceTick, 400);
 }
 setInterval(kioskLoop, 5000);
 setTimeout(kioskLoop, 1500);
