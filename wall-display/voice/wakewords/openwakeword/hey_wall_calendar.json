@@ -1,0 +1,8 @@
+{
+  "type": "openWakeWord",
+  "wake_word": "Hey wall calendar",
+  "model": "hey_wall_calendar.tflite",
+  "openWakeWord": {
+    "probability_cutoff": 0.5
+  }
+}
