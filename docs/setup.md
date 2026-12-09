@@ -101,7 +101,7 @@ Your original login and Firefox policy files are kept next to the new ones, endi
 
 Answer **yes** to the voice question in the installer. The wall display then listens for "Hey wall calendar" with its own microphone, works out what you said and answers through its speaker. All of it runs on the wall display PC, in Docker, and nothing leaves your network. Speech recognition needs about 4 GB of disk and a recent Intel or AMD processor. An Intel N95 answers in well under a second.
 
-When it finishes, open **Settings > Devices & services** in Home Assistant and add the three **Wall calendar** devices it found (the microphone, speech to text and voice). Then open **Settings > Voice assistants**, pick your assistant and set **Speech-to-text** to the wall display's and **Text-to-speech** to Piper.
+When it finishes, open **Settings > Devices & services** in Home Assistant and add the three **Wall calendar** devices it found (the microphone, speech to text and voice). The microphone asks for an encryption key: the installer prints it at the end. Without the key nobody else on your network can listen in. Then open **Settings > Voice assistants**, pick your assistant and set **Speech-to-text** to the wall display's and **Text-to-speech** to Piper.
 
 Things to say:
 
