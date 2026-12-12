@@ -780,7 +780,7 @@ async def _shopping_add_one(hass: HomeAssistant, slots: dict) -> str:
 
 
 async def _shopping_list(hass: HomeAssistant, slots: dict) -> str:
-    items_eid, _ = await _shopping_entities(hass)
+    items_eid, stores_eid = await _shopping_entities(hass)
     if not hass.states.get(items_eid):
         return "The shopping list isn't set up yet."
     items = await _todo_items(hass, items_eid, "needs_action")
@@ -788,8 +788,10 @@ async def _shopping_list(hass: HomeAssistant, slots: dict) -> str:
         def store_of(i):
             m = re.search(r"^\s*store:\s*(.+?)\s*$", i.get("description") or "", re.I | re.M)
             return m.group(1) if m else ""
-        names = sorted({store_of(i) for i in items if store_of(i)})
-        match = _match_store(store, names) or store
+        names = {store_of(i) for i in items if store_of(i)}
+        if hass.states.get(stores_eid):
+            names |= {s.get("summary", "") for s in await _todo_items(hass, stores_eid)}
+        match = _match_store(store, sorted(n for n in names if n)) or store
         items = [i for i in items if store_of(i).lower() == match.lower()]
         where = f"the {match} list"
     else:
