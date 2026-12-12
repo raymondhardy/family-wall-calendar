@@ -70,12 +70,17 @@ DAY = ("(today|tonight|tomorrow [morning|afternoon|evening|night]|the day after 
        "next weekend|this week|next week|[on|this|next|on next|on this] " + _WD + "|(every|each) " + _WD + "|(every|each) (day|weekday)|"
        "on the {date}|on {date}|this (morning|afternoon|evening))")
 AT = "[(at|from) {time}]"
+# "Can you add milk to the shopping list please" works like "add milk to the shopping list".
+POLITE = "[(can|could|would|will) you [please] [tell me] |please [tell me] |tell me |hey |okay |ok ]"
+POLITE_RE = re.compile(
+    r"^(?:(?:can|could|would|will) you (?:please )?(?:tell me )?|please (?:tell me )?|tell me |hey |okay |ok )+|,?\s+please$",
+    re.I)
 SENTENCES: list[tuple[str, list[str]]] = [
     ("shopping_list", [
-        "what's on [the|my|our] shopping list",
+        "(what's|whats) on [the|my|our] shopping list",
         "what is on [the|my|our] shopping list",
-        "what's on [the] {store} shopping list",
-        "what is on [the] {store} shopping list",
+        "(what's|whats) on [the] {store} [shopping] list",
+        "what is on [the] {store} [shopping] list",
         "what (do|does) (we|i) need [to buy|to get]",
         "what (do|does) (we|i) need [to buy|to get] (at|from) {store}",
     ]),
@@ -93,7 +98,8 @@ SENTENCES: list[tuple[str, list[str]]] = [
     ]),
     ("shopping_add", [
         "add {item} to [the|my|our] shopping list",
-        "add {item} to [the] {store} shopping list",
+        "add {item} to [the] {store} shopping [list]",
+        "add {item} to [the] {store} list",
         "add {item} to [the] shopping list (at|for) {store}",
         "(put|stick) {item} on [the|my|our] shopping list",
         "(put|stick) {item} on [the] {store} shopping list",
@@ -168,6 +174,11 @@ SENTENCES: list[tuple[str, list[str]]] = [
         "(i|we) (need|want) to (schedule|book|plan|have) {details}",
         "(i|we) (need|have|have got|want) {details}",
     ]),
+    # Last, so "add the dentist to the calendar" is never read as a store; when the
+    # name isn't one of the stores, Home Assistant's own sentences get a turn.
+    ("shopping_add_to_store", [
+        "(add|put|stick) {item} (to|on) {store}",
+    ]),
 ]
 
 
@@ -194,6 +205,7 @@ def register(hass: HomeAssistant) -> list:
         "shopping_done": _shopping_done,
         "shopping_clear": _shopping_clear,
         "shopping_list": _shopping_list,
+        "shopping_add_to_store": _shopping_add_to_store,
     }
     mgr = get_agent_manager(hass)
     unsubs = []
@@ -210,10 +222,11 @@ def register(hass: HomeAssistant) -> list:
         for key, sentences in SENTENCES:
             # With a People list, "{person}" only matches real names (and their other names),
             # so "did Sam drink water" can't be read as a person called "Sam drink".
-            order += [(s.replace("{person}", f"({alts})") if alts else s, handlers[key]) for s in sentences]
+            order += [(POLITE + (s.replace("{person}", f"({alts})") if alts else s) + " [please]", handlers[key])
+                      for s in sentences]
         if alts:
             person = lambda h, s: _person(h, s, names)  # noqa: E731
-            order += [(f"({alts}) {{rest}}", person), (f"({alts})'s {{rest}}", person)]
+            order += [(f"{POLITE}({alts}) {{rest}}", person), (f"{POLITE}({alts})'s {{rest}}", person)]
         by_template: dict[str, Any] = {}
         for text, handler in order:
             by_template.setdefault(text, handler)
@@ -226,7 +239,7 @@ def register(hass: HomeAssistant) -> list:
                 return None
             slots = {name: _clean(str(ent.value if isinstance(ent.value, str) else ent.text))
                      for name, ent in result.entities.items()}
-            slots["_text"] = _clean(user_input.text)
+            slots["_text"] = POLITE_RE.sub("", _clean(user_input.text))
             if "person" not in slots and template and "{person}" not in template:
                 low = slots["_text"].lower()
                 said = next((n for n in names if re.search(rf"\b{re.escape(n)}\b", low)), None)
@@ -488,6 +501,14 @@ async def _calendar_add(hass: HomeAssistant, slots: dict) -> str:
         else:
             rrule, text = f"FREQ=WEEKLY;BYDAY={word[:2].upper()}", REPEAT_RE.sub(word, text, count=1)
     summary, day, at, _ = _parse_when(text, dt_util.now())
+    if not (day or at) and not rrule:
+        # "Put chips on Costco" names a store, not a day.
+        m = re.match(r"^(.+?)\s+(?:to|on)\s+(?:the\s+)?(.+?)$", summary, re.I)
+        if m:
+            _, stores_eid = await _shopping_entities(hass)
+            stores = [s.get("summary", "") for s in await _todo_items(hass, stores_eid)] if hass.states.get(stores_eid) else []
+            if _match_store(m.group(2), stores):
+                return await _shopping_add(hass, {"item": m.group(1), "store": m.group(2)})
     if not (day or at) and _text_starts(slots, "schedule", "book", "plan", "set up"):
         return "When is it?"
     # "a playdate for Alex" -> "Alex's playdate"
@@ -654,7 +675,82 @@ async def _todo_items(hass: HomeAssistant, entity_id: str, status: str | None = 
     return (resp or {}).get(entity_id, {}).get("items", [])
 
 
+def _store_key(name: str) -> str:
+    """How a store name sounds, so speech recognition spellings still find it:
+    "Vijay's", "VJs" and "B.J.'s" all become "bj"; "Max" and "Macs" both become "mak"."""
+    n = name.lower()
+    n = re.sub(r"'s\b|s$", "", n)
+    for spoken, letter in (("bee", "b"), ("vee", "v"), ("dee", "d"), ("jay", "j"), ("kay", "k"), ("ay", "a")):
+        n = re.sub(rf"\b{spoken}\b|{spoken}$", letter, n)
+    n = re.sub(r"[^a-z]", "", n)
+    n = n.replace("x", "k").replace("c", "k").replace("v", "b").replace("ph", "f")
+    return re.sub(r"s$", "", n)
+
+
+def _match_store(said: str, stores: list[str]) -> str | None:
+    """A store from the Stores list, allowing for how speech recognition spells names."""
+    if not said or not stores:
+        return None
+    if match := _match(said, stores):
+        return match
+    key = _store_key(re.sub(r"^(?:the|my|our) ", "", said.lower().strip()))
+    if not key:
+        return None
+    scored = sorted(((difflib.SequenceMatcher(None, key, _store_key(s)).ratio(), s) for s in stores), reverse=True)
+    best, store = scored[0]
+    runner_up = scored[1][0] if len(scored) > 1 else 0.0
+    # Store lists are short, so a clearly closest sound-alike is safe: "DJ's" is BJ, not Aldi.
+    if best >= 0.75 or (best >= 0.5 and best - runner_up >= 0.15):
+        return store
+    return None
+
+
+SPLIT_ADDS = re.compile(r"\s+and\s+(?=.+?\s(?:to|on)\s)", re.I)
+ADD_PART = re.compile(r"^(?:add\s+|put\s+|stick\s+)?(.+?)\s+(?:to|on)\s+(?:the\s+|my\s+|our\s+)?(.+?)$", re.I)
+
+
 async def _shopping_add(hass: HomeAssistant, slots: dict) -> str:
+    # "Add pizza to the Costco list and cream cheese to Aldi" adds both.
+    text = re.sub(r"^(?:add|put|stick)\s+", "", slots.get("_text", ""), flags=re.I)
+    parts = [p for p in SPLIT_ADDS.split(text) if re.search(r"\s(?:to|on)\s", p)]
+    if len(parts) > 1 and re.search(r"\s(?:to|on)\s", text.split(" and ")[0]):
+        replies = []
+        for part in parts:
+            m = ADD_PART.match(part)
+            if not m:
+                continue
+            store = re.sub(r"\s*(?:shopping\s*)?(?:list)?$", "", m.group(2), flags=re.I).strip()
+            replies.append(await _shopping_add_one(hass, {"item": m.group(1), "store": store}))
+        if replies:
+            return " ".join(replies)
+    return await _shopping_add_one(hass, slots)
+
+
+async def _shopping_add_to_store(hass: HomeAssistant, slots: dict) -> str:
+    """'Add bread to BJ's' (a store), or 'add batteries to the garage list' (another to-do list)."""
+    _, stores_eid = await _shopping_entities(hass)
+    stores = [s.get("summary", "") for s in await _todo_items(hass, stores_eid)] if hass.states.get(stores_eid) else []
+    store = re.sub(r"\s*(?:shopping\s*)?(?:list)?$", "", slots.get("store", ""), flags=re.I).strip()
+    if _match_store(store, stores):
+        return await _shopping_add(hass, {**slots, "store": store})
+    return await _add_to_other_list(hass, slots.get("item", ""), store)
+
+
+async def _add_to_other_list(hass: HomeAssistant, item: str, name: str) -> str:
+    """Add to any to-do list by its name, like Home Assistant's own 'add X to my Y list'."""
+    lists = {s.attributes.get("friendly_name") or s.entity_id: s.entity_id for s in hass.states.async_all("todo")}
+    match = _match(name, list(lists)) if name else None
+    if not match:
+        return f"There's no {name} list."
+    item = re.sub(r"^(?:some|a|an|more) ", "", item).strip()
+    if not item:
+        return "What should I add?"
+    item = item[0].upper() + item[1:]
+    await hass.services.async_call("todo", "add_item", {"entity_id": lists[match], "item": item}, blocking=True)
+    return f"Added {item} to the {match} list."
+
+
+async def _shopping_add_one(hass: HomeAssistant, slots: dict) -> str:
     items_eid, stores_eid = await _shopping_entities(hass)
     if not hass.states.get(items_eid):
         return "The shopping list isn't set up yet."
@@ -666,12 +762,16 @@ async def _shopping_add(hass: HomeAssistant, slots: dict) -> str:
     data = {"entity_id": items_eid, "item": item}
     said_store = ""
     store = slots.get("store", "")
-    if store.lower() in ("my", "our", "the", "grocery", "shopping"):
+    if store.lower() in ("my", "our", "the", "grocery", "shopping", ""):
         store = ""
     if store:
         stores = [s.get("summary", "") for s in await _todo_items(hass, stores_eid)] if hass.states.get(stores_eid) else []
-        match = _match(store, stores)
+        match = _match_store(store, stores)
         if not match:
+            # "Add batteries to the garage list" goes to a to-do list called Garage.
+            if "shopping" not in slots.get("_text", "").lower() and _match(store, [
+                    s.attributes.get("friendly_name") or "" for s in hass.states.async_all("todo")]):
+                return await _add_to_other_list(hass, slots.get("item", ""), store)
             return f"There's no {store} list. Add the store on the shopping page first."
         data["description"] = f"Store: {match}"
         said_store = f" for {match}"
@@ -689,7 +789,7 @@ async def _shopping_list(hass: HomeAssistant, slots: dict) -> str:
             m = re.search(r"^\s*store:\s*(.+?)\s*$", i.get("description") or "", re.I | re.M)
             return m.group(1) if m else ""
         names = sorted({store_of(i) for i in items if store_of(i)})
-        match = _match(store, names) or store
+        match = _match_store(store, names) or store
         items = [i for i in items if store_of(i).lower() == match.lower()]
         where = f"the {match} list"
     else:
@@ -748,7 +848,7 @@ async def _need(hass: HomeAssistant, slots: dict) -> str:
         if m:
             _, stores_eid = await _shopping_entities(hass)
             stores = [s.get("summary", "") for s in await _todo_items(hass, stores_eid)] if hass.states.get(stores_eid) else []
-            if _match(m.group(2), stores):
+            if _match_store(m.group(2), stores):
                 return await _shopping_add(hass, {"item": m.group(1), "store": m.group(2)})
         return await _shopping_add(hass, {"item": item})
     return "When is it?"
