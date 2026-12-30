@@ -112,6 +112,7 @@ Things to say:
 | Change the calendar | "Move the family meeting to Friday at 6" · "Cancel the haircut" |
 | Chores | "Sam finished the dishes" · "Sam did all his chores" · "Has Sam done his chores?" · "Who still has chores?" · "Mark trash done for Sam" |
 | Habits | "Sam drank water" · "Sam drank 2 glasses of water" · "Alex brushed her teeth" · "Did Sam read today?" · "What habits are left?" |
+| Wall display | "Wake up" · "Calendar" (shows the display without a spoken answer) |
 | Shopping | "We need milk" · "We're out of coffee" · "Put paper towels on the Costco list" · "Add bread to Costco and milk to Aldi" · "We got the eggs" · "Clear the shopping list" · "What do we need from Costco?" |
 
 While it listens and answers, the wall display shows a panel with what it's doing. To see what it heard and its answer as text too, add [Assist Chat Display](https://github.com/Thyraz/assist-chat-display) in **Settings > Marketplace** (**Add from link**). It's made by someone else; the panel picks it up by itself. Many monitors only play sound while the screen is on, so the installer also wakes the screen whenever the voice assistant speaks.

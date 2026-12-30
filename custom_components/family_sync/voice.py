@@ -9,6 +9,7 @@ any voice satellite or the Assist dialog without an AI model:
             "Sam finished the dishes" / "mark dishes done for Sam"
   Shopping  "add milk to the shopping list" / "add milk to the Costco list"
             "what's on the shopping list"
+  Display   "wake up" / "calendar" shows the wall display, without a spoken answer
 
 Which calendars and lists are used comes from the Family dashboard itself.
 """
@@ -24,7 +25,10 @@ import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
+
+from .const import SIGNAL_SHOW_DISPLAY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,6 +80,14 @@ POLITE_RE = re.compile(
     r"^(?:(?:can|could|would|will) you (?:please )?(?:tell me )?|please (?:tell me )?|tell me |hey |okay |ok )+|,?\s+please$",
     re.I)
 SENTENCES: list[tuple[str, list[str]]] = [
+    ("display_wake", [
+        "(wake up|wakeup|wake) [[the] (display|screen|calendar)]",
+        "show [me] [the] (display|screen|dashboard)",
+    ]),
+    ("display_calendar", [
+        "[the|my|our] [wall|family] (calendar|calender)",
+        "(show|open|go to) [me] [the|my|our] [wall|family] (calendar|calender)",
+    ]),
     ("shopping_list", [
         "(what's|whats) on [the|my|our] shopping list",
         "what is on [the|my|our] shopping list",
@@ -190,6 +202,8 @@ def register(hass: HomeAssistant) -> list:
         _LOGGER.warning("Voice commands unavailable: conversation agent manager not found")
         return []
     handlers = {
+        "display_wake": _display_wake,
+        "display_calendar": _display_calendar,
         "calendar_list": _calendar_list,
         "person_schedule": _person_schedule,
         "calendar_when": _calendar_when,
@@ -276,6 +290,18 @@ def register(hass: HomeAssistant) -> list:
 
 def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[.?!,]+$", "", text.strip())).strip()
+
+
+# ---------------------------------------------------------------- wall display
+# An empty answer means nothing is spoken: the display lighting up is the answer.
+async def _display_wake(hass: HomeAssistant, slots: dict) -> str:
+    async_dispatcher_send(hass, SIGNAL_SHOW_DISPLAY, None)
+    return ""
+
+
+async def _display_calendar(hass: HomeAssistant, slots: dict) -> str:
+    async_dispatcher_send(hass, SIGNAL_SHOW_DISPLAY, "calendar")
+    return ""
 
 
 # ---------------------------------------------------------------- dashboard config

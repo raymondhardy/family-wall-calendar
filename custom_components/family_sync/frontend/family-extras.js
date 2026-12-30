@@ -11,6 +11,7 @@
 //     reloads them by itself once nobody is using them.
 //  4. On the wall display: a panel while its voice assistant listens and answers, with the
 //     conversation as text when the Assist Chat Display integration is installed.
+//     "Wake up" or "calendar" shows the display straight away, without an answer.
 //  5. Crosses off finished days in the calendar.
 
 // (ChoreOps people are synced server-side by the family_sync integration.)
@@ -424,6 +425,9 @@ function showSaver() {
   ["click", "pointerup", "touchend", "mouseup"].forEach((t) => overlay.addEventListener(t, swallow, true));
   ["pointerdown", "touchstart", "mousedown", "keydown"].forEach((t) => overlay.addEventListener(t, wake, true));
   document.body.appendChild(overlay);
+  goHome();
+}
+function goHome() {
   closeLinkViewer();
   if (location.pathname !== HOME_PATH) {
     history.replaceState(null, "", HOME_PATH);
@@ -602,6 +606,30 @@ function voiceTick() {
   }
 }
 
+// Someone said "wake up" or "calendar": close the screensaver and the voice panel.
+function showDisplay(view) {
+  voiceDismissed = true; // keeps the panel closed until this conversation ends
+  closeVoicePanel();
+  overlay?.remove();
+  overlay = null;
+  if (view === "calendar") goHome();
+  resetIdle();
+}
+function watchDisplay() {
+  const conn = hass().connection;
+  const subscribe = async () => {
+    // Right after a restart the integration may not have started yet
+    for (let i = 0; i < 60; i++) {
+      try {
+        await conn.subscribeMessage((m) => showDisplay(m.view), { type: "family_sync/display" }, { resubscribe: false });
+        return;
+      } catch { await new Promise((r) => setTimeout(r, 10000)); }
+    }
+  };
+  conn.addEventListener("ready", subscribe);
+  subscribe();
+}
+
 /* ---------- start the wall display features ---------- */
 let kioskStarted = false;
 function kioskLoop() {
@@ -617,6 +645,7 @@ function kioskLoop() {
     window.addEventListener(t, () => { if (!overlay) resetIdle(); }, { capture: true, passive: true }));
   resetIdle();
   setInterval(voiceTick, 400);
+  watchDisplay();
 }
 setInterval(kioskLoop, 5000);
 setTimeout(kioskLoop, 1500);

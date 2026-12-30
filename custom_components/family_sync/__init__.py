@@ -23,13 +23,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_THEMES_UPDATED, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.loader import async_get_integration
 from homeassistant.util.yaml import load_yaml
 
 from . import voice
-from .const import CONF_WEATHER, DOMAIN
+from .const import CONF_WEATHER, DOMAIN, SIGNAL_SHOW_DISPLAY
 
 PLATFORMS = [Platform.SENSOR]
 URL_PATH = "family-calendar"
@@ -111,6 +112,19 @@ async def _setup_frontend(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
         # Lets open screens notice an update after a restart (see family-extras.js)
         websocket_api.async_register_command(hass, send_version)
+
+        @websocket_api.websocket_command({"type": "family_sync/display"})
+        @callback
+        def subscribe_display(_hass, connection, msg) -> None:
+            @callback
+            def show(view: str | None) -> None:
+                connection.send_message(websocket_api.event_message(msg["id"], {"view": view}))
+
+            connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_SHOW_DISPLAY, show)
+            connection.send_result(msg["id"])
+
+        # Tells the wall display when someone says "wake up" or "calendar" (see voice.py)
+        websocket_api.async_register_command(hass, subscribe_display)
 
     for card in CARDS:
         url = f"{base}/{card}.js"
