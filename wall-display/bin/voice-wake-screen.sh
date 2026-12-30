@@ -12,7 +12,7 @@ container() {
 while true; do
   c="$(container)"
   if [ -z "$c" ]; then sleep 10; continue; fi
-  docker logs -f --since 0s "$c" 2>&1 | while IFS= read -r line; do
+  docker logs -f --tail 0 "$c" 2>&1 | while IFS= read -r line; do
     case "$line" in
       *"Playing "*) wake ;;
     esac

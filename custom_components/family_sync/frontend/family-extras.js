@@ -11,6 +11,7 @@
 //     reloads them by itself once nobody is using them.
 //  4. On the wall display: a panel while its voice assistant listens and answers, with the
 //     conversation as text when the Assist Chat Display integration is installed.
+//  5. Crosses off finished days in the calendar.
 
 // (ChoreOps people are synced server-side by the family_sync integration.)
 
@@ -46,6 +47,46 @@ customElements.whenDefined("daylight-calendar-card").then(() => {
   };
   patched.__family = true;
   C.prototype.getCustomEventColor = patched;
+});
+
+// Cross off finished days. The card can only tint, fade or outline a day, so mark past days
+// with a class and draw the cross with our own stylesheet. The card redraws at midnight.
+const CROSS_SVG = `url("data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
+  + '<path d="M4 4L96 96M96 4L4 96" stroke="#DC2626" stroke-opacity=".45" stroke-width="4" '
+  + 'stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>')}")`;
+const CROSS_CSS = `
+  .day-cell.family-past-day, .week-day-column.family-past-day,
+  .family-past-day .week-standard-day-header, .family-past-day .agenda-day-label { position: relative; }
+  .day-cell.family-past-day::before, .week-day-column.family-past-day::before,
+  .family-past-day .week-standard-day-header::before, .family-past-day .agenda-day-label::before {
+    content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: ${CROSS_SVG} center / 100% 100% no-repeat;
+  }`;
+let crossSheet = null;
+// The card has no shadow root of its own: its days live in the dashboard section around it.
+function addCrossSheet(card, tries = 10) {
+  const root = card.getRootNode();
+  if (!root.adoptedStyleSheets) { // drawn before it was put on the page
+    if (tries) setTimeout(addCrossSheet, 300, card, tries - 1);
+    return;
+  }
+  if (!crossSheet) { crossSheet = new CSSStyleSheet(); crossSheet.replaceSync(CROSS_CSS); }
+  if (!root.adoptedStyleSheets.includes(crossSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, crossSheet];
+}
+customElements.whenDefined("daylight-calendar-card").then(() => {
+  const C = customElements.get("daylight-calendar-card");
+  const orig = C?.prototype?.getDayStyleAttributes;
+  if (!orig || orig.__family) return;
+  const patched = function (date, ...rest) {
+    const attrs = orig.call(this, date, ...rest);
+    const past = new Date(date).setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0);
+    if (!past) return attrs;
+    addCrossSheet(this);
+    return { ...attrs, className: `${attrs.className} family-past-day`.trim() };
+  };
+  patched.__family = true;
+  C.prototype.getDayStyleAttributes = patched;
 });
 
 const recentColors = () => {

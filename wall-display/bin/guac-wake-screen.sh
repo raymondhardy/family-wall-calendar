@@ -18,7 +18,7 @@ release() {
 }
 trap release EXIT
 until docker inspect guac-guacd-1 >/dev/null 2>&1; do sleep 5; done
-docker logs -f --since 0s guac-guacd-1 2>&1 | while IFS= read -r line; do
+docker logs -f --tail 0 guac-guacd-1 2>&1 | while IFS= read -r line; do
   case "$line" in
     *"Creating new client"*) wake; hold ;;
     *"Last user of connection"*|*"Internal RDP client disconnected"*) release ;;
