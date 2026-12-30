@@ -50,10 +50,10 @@ customElements.whenDefined("daylight-calendar-card").then(() => {
 });
 
 // Cross off finished days. The card can only tint, fade or outline a day, so mark past days
-// with a class and draw the cross with our own stylesheet. The card redraws at midnight.
+// with a class and draw a slash with our own stylesheet. The card redraws at midnight.
 const CROSS_SVG = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">'
-  + '<path d="M4 4L96 96M96 4L4 96" stroke="#DC2626" stroke-opacity=".45" stroke-width="4" '
+  + '<path d="M4 96L96 4" stroke="#64748B" stroke-opacity=".5" stroke-width="3" '
   + 'stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>')}")`;
 const CROSS_CSS = `
   .day-cell.family-past-day, .week-day-column.family-past-day,
